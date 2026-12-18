@@ -19,7 +19,7 @@ endpoints:
     external_path: /stablecoin-supply
     method: GET
     description: "Stablecoin circulating supply. token is USDT, USDC, DAI etc. Returns total_supply in USD, peg price, largest chains and an answer sentence."
-    intents: [TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL, FINANCIAL_DATA_GENERAL]
+    intents: [TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL]
     params:
       query:
         required:
@@ -42,4 +42,3 @@ semantics:
     label_field: answer
   supported_intents:
     - TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL
-    - FINANCIAL_DATA_GENERAL
