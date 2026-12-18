@@ -21,7 +21,7 @@ and fetch timestamps.
 | sadio-okx-spot | CRYPTO_PRICE_USD | https://www.okx.com |
 | sadio-coinbase-exchange | CRYPTO_PRICE_USD | https://api.exchange.coinbase.com |
 | sadio-currency-rates | FX_NOW_EUR, FX_NOW_CAD, FX_NOW_SEK | https://latest.currency-api.pages.dev |
-| sadio-wttr-weather | WEATHER_CHECK_TEMPERATURE | https://wttr.in |
+| sadio-wttr-weather | WEATHER_CHECK_TEMPERATURE | https://sadio-research-miners.sadiomonro.workers.dev |
 | sadio-yahoo-stock | STOCK_PRICE_US_EQUITY | https://query2.finance.yahoo.com |
 | sadio-multichain-gas | GAS_PRICE_GENERAL | https://sadio-exchange-miners.sadiomonro.workers.dev |
 | sadio-stellar-horizon | WALLET_BALANCE_CHECK_GENERAL, ONCHAIN_TX_LOOKUP_GENERAL | https://sadio-exchange-miners.sadiomonro.workers.dev |
