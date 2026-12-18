@@ -30,8 +30,8 @@
   },
   {
     "slug": "sadio-wttr-weather",
-    "name": "Sadio wttr.in Weather",
-    "base_url": "https://wttr.in",
+    "name": "Sadio Open-Meteo Weather",
+    "base_url": "https://sadio-research-miners.sadiomonro.workers.dev",
     "intents": [
       "WEATHER_CHECK_TEMPERATURE"
     ],
