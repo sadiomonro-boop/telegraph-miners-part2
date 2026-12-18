@@ -29,7 +29,7 @@ and fetch timestamps.
 | sadio-coinpaprika-market | FINANCIAL_DATA_GENERAL, CRYPTO_PRICE_USD | https://sadio-exchange-miners.sadiomonro.workers.dev |
 | sadio-manifold-events | EVENT_OUTCOME_RESOLUTION_GENERAL | https://sadio-exchange-miners.sadiomonro.workers.dev |
 | sadio-kalshi-events | EVENT_OUTCOME_RESOLUTION_GENERAL | https://sadio-exchange-miners.sadiomonro.workers.dev |
-| sadio-stablecoin-supply | TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL, FINANCIAL_DATA_GENERAL | https://sadio-exchange-miners.sadiomonro.workers.dev |
+| sadio-stablecoin-supply | TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL | https://sadio-exchange-miners.sadiomonro.workers.dev |
 | sadio-yield-rates | CRYPTO_YIELD_RATE_GENERAL | https://sadio-exchange-miners.sadiomonro.workers.dev |
 | sadio-dex-liquidity | LIQUIDITY_DEPTH_VERIFY_GENERAL | https://sadio-exchange-miners.sadiomonro.workers.dev |
 | sadio-beacon-validator | VALIDATOR_PERFORMANCE_VERIFY_GENERAL | https://sadio-exchange-miners.sadiomonro.workers.dev |
