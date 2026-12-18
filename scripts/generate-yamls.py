@@ -100,7 +100,7 @@ M = [
   "Stablecoin circulating supply, peg price and per-chain breakdown from DefiLlama stablecoins data for USDT, USDC, DAI and others. Supply and peg data, honestly labelled not a reserve attestation.",
   EX,REPO,
   [("/supply","/stablecoin-supply","GET","Stablecoin circulating supply. token is USDT, USDC, DAI etc. Returns total_supply in USD, peg price, largest chains and an answer sentence.",
-    ["TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL","FINANCIAL_DATA_GENERAL"],[q("token","Stablecoin symbol, e.g. USDT, USDC, DAI")])],
+    ["TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL"],[q("token","Stablecoin symbol, e.g. USDT, USDC, DAI")])],
   {"TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL":{"endpoint":"/supply","input":{"token":{"from":"token","how":"Upper-case stablecoin symbol"}},
      "output":{"total_supply":{"path":"total_supply"}}}}),
  ("sadio-yield-rates","Sadio DeFi Yield Rates",
