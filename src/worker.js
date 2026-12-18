@@ -561,6 +561,19 @@ async function nhl(p) {
     source: "https://api-web.nhle.com" };
 }
 
+async function weatherCity(p) {
+  const loc = String(p.location || "London");
+  const g = await getJson(`https://geocoding-api.open-meteo.com/v1/search?name=${enc(loc)}&count=1&language=en&format=json`);
+  const place = g.results?.[0];
+  if (!place) throw new Error(`place not found: ${loc}`);
+  const d = await getJson(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto`);
+  const c = d.current || {};
+  return { location: `${place.name}, ${place.country}`, latitude: place.latitude, longitude: place.longitude,
+    temperature_c: c.temperature_2m, humidity_pct: c.relative_humidity_2m, wind_kmh: c.wind_speed_10m,
+    observed_at: c.time, as_of: now(),
+    answer: `Current air temperature in ${place.name}, ${place.country} is ${c.temperature_2m} degrees Celsius (humidity ${c.relative_humidity_2m}%, wind ${c.wind_speed_10m} km/h), Open-Meteo current conditions at ${c.time} local time.`,
+    source: "https://api.open-meteo.com" };
+}
 const ROUTES = {
   "/gas-price": gasPrice, "/stellar": stellar, "/tezos": tezos, "/coinpaprika": coinpaprika,
   "/manifold": manifold, "/kalshi": kalshi, "/stablecoin-supply": stablecoinSupply,
@@ -573,7 +586,7 @@ const ROUTES = {
   "/email-security": emailSecurity, "/ssl-check": sslCheck, "/status": statusPage,
   "/ip-geo": ipGeo, "/grid-price": gridPrice, "/grammar": grammar,
   "/sentiment": sentiment, "/keywords": keywords, "/summarize": summarize, "/entities": entities,
-  "/mlb": mlb, "/nhl": nhl,
+  "/mlb": mlb, "/nhl": nhl, "/weather-city": weatherCity,
 };
 export default {
   async fetch(request) {
