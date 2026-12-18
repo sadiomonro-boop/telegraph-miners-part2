@@ -295,13 +295,24 @@ async function gbif(p) {
 }
 async function fda(p) {
   const q = String(p.question || p.query || p.drug || "aspirin");
-  const d = await getJson(`https://api.fda.gov/drug/label.json?search=openfda.brand_name:%22${enc(q)}%22&limit=3`);
-  const rs = (d.results || []).map((r) => ({ brand: r.openfda?.brand_name?.[0], generic: r.openfda?.generic_name?.[0],
+  const terms = q.replace(/[^a-zA-Z0-9 ]/g, " ").split(/\s+/).filter((t) => t.length > 3).slice(0, 3);
+  const attempts = [
+    `openfda.brand_name:%22${enc(q)}%22`,
+    `openfda.generic_name:%22${enc(q)}%22`,
+    ...terms.map((t) => `indications_and_usage:%22${enc(t)}%22`),
+    ...terms.map((t) => `openfda.brand_name:${enc(t)}`),
+  ];
+  let d = null;
+  for (const a of attempts) {
+    try { d = await getJson(`https://api.fda.gov/drug/label.json?search=${a}&limit=3`); if (d.results?.length) break; } catch {}
+  }
+  const rs = (d?.results || []).map((r) => ({ brand: r.openfda?.brand_name?.[0], generic: r.openfda?.generic_name?.[0],
     manufacturer: r.openfda?.manufacturer_name?.[0], purpose: (r.purpose || [])[0]?.slice(0, 300),
+    indications: (r.indications_and_usage || [])[0]?.slice(0, 300),
     warnings: (r.warnings || [])[0]?.slice(0, 300) }));
-  return { answer: rs.length ? `openFDA drug labels for "${q}": ${rs.map((r) => `${r.brand} (${r.generic}) by ${r.manufacturer}. Purpose: ${r.purpose || "n/a"}`).join(" | ")}` : `No openFDA drug label found for brand "${q}".`,
-    source_count: d.meta?.results?.total ?? rs.length, sources: ["https://open.fda.gov/apis/drug/label/"],
-    brief: rs[0] ? `${rs[0].brand} (${rs[0].generic})` : "No results", labels: rs, as_of: now(),
+  return { answer: rs.length ? `openFDA drug labels relevant to "${q}": ${rs.map((r) => `${r.brand || "unbranded"} (${r.generic || "generic n/a"}) by ${r.manufacturer || "unknown manufacturer"}. Purpose: ${r.purpose || r.indications || "n/a"}`).join(" | ")}` : `No openFDA drug label matched "${q}" by brand, generic name or indications. Try a drug brand or generic name such as aspirin or ibuprofen. Source: openFDA drug label API.`,
+    source_count: d?.meta?.results?.total ?? rs.length, sources: ["https://open.fda.gov/apis/drug/label/"],
+    brief: rs[0] ? `${rs[0].brand} (${rs[0].generic})` : "No matching drug label", labels: rs, as_of: now(),
     source: "https://api.fda.gov" };
 }
 async function clinicalTrials(p) {
@@ -432,12 +443,26 @@ async function statusPage(p) {
 }
 async function ipGeo(p) {
   const ip = String(p.ip || p.indicator || "8.8.8.8").trim();
-  const d = await getJson(`https://freeipapi.com/api/json/${enc(ip)}`);
-  return { ip, country: d.countryName, country_code: d.countryCode, city: d.cityName,
-    latitude: d.latitude, longitude: d.longitude, isp: d.asnOrganization || null,
-    region: d.regionName, timezone: d.timeZones?.[0] || null, as_of: now(),
-    answer: `IP ${ip} geolocates to ${d.cityName}, ${d.regionName}, ${d.countryName} (${d.countryCode}) at latitude ${d.latitude}, longitude ${d.longitude}, network ${d.asnOrganization || "unknown"}, timezone ${d.timeZones?.[0] || "unknown"}. Source: freeipapi.`,
-    source: "https://freeipapi.com" };
+  const attempts = [
+    async () => { const d = await getJson(`https://api.ipquery.io/${enc(ip)}`);
+      return { country: d.location?.country, country_code: d.location?.country_code, city: d.location?.city,
+        region: d.location?.state, latitude: d.location?.latitude, longitude: d.location?.longitude,
+        isp: d.isp?.isp || d.isp?.org, timezone: d.location?.timezone, source: "https://api.ipquery.io" }; },
+    async () => { const d = await getJson(`https://ipwho.is/${enc(ip)}`);
+      if (d.success === false) throw new Error(d.message || "ipwho failed");
+      return { country: d.country, country_code: d.country_code, city: d.city, region: d.region,
+        latitude: d.latitude, longitude: d.longitude, isp: d.connection?.isp || d.connection?.org,
+        timezone: d.timezone?.id, source: "https://ipwho.is" }; },
+    async () => { const d = await getJson(`https://ipinfo.io/${enc(ip)}/json`);
+      const [lat, lon] = String(d.loc || ",").split(",").map(Number);
+      return { country: d.country, country_code: d.country, city: d.city, region: d.region,
+        latitude: lat, longitude: lon, isp: d.org, timezone: d.timezone, source: "https://ipinfo.io" }; },
+  ];
+  let out = null, lastErr = null;
+  for (const a of attempts) { try { out = await a(); if (out.country) break; } catch (e) { lastErr = e; } }
+  if (!out) throw lastErr || new Error("all IP geolocation sources failed");
+  return { ip, ...out, as_of: now(),
+    answer: `IP ${ip} geolocates to ${out.city}, ${out.region}, ${out.country} (${out.country_code}) at latitude ${out.latitude}, longitude ${out.longitude}, network ${out.isp || "unknown"}, timezone ${out.timezone || "unknown"}. Source: ${out.source}.` };
 }
 async function gridPrice(p) {
   const zone = String(p.node_or_zone || p.zone || "DE-LU");
@@ -566,13 +591,28 @@ async function weatherCity(p) {
   const g = await getJson(`https://geocoding-api.open-meteo.com/v1/search?name=${enc(loc)}&count=1&language=en&format=json`);
   const place = g.results?.[0];
   if (!place) throw new Error(`place not found: ${loc}`);
-  const d = await getJson(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto`);
-  const c = d.current || {};
+  const readings = [];
+  const settled = await Promise.allSettled([
+    getJson(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&timezone=auto`)
+      .then((d) => ({ source: "Open-Meteo", temperature_c: d.current?.temperature_2m, humidity_pct: d.current?.relative_humidity_2m, wind_kmh: d.current?.wind_speed_10m, observed_at: d.current?.time })),
+    fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${place.latitude}&lon=${place.longitude}`,
+      { headers: { "User-Agent": "sadio-telegraph-miners/1.0 github.com/sadiomonro-boop/telegraph-miners-part2", Accept: "application/json" } })
+      .then(async (r) => { if (!r.ok) throw new Error("met.no " + r.status); const d = await r.json();
+        const t = d.properties?.timeseries?.[0];
+        return { source: "MET Norway", temperature_c: t?.data?.instant?.details?.air_temperature, observed_at: t?.time }; }),
+    getJson(`https://wttr.in/${enc(place.name)}?format=j1`)
+      .then((d) => ({ source: "wttr.in", temperature_c: num(d.current_condition?.[0]?.temp_C), observed_at: d.current_condition?.[0]?.observation_time })),
+  ]);
+  for (const r of settled) if (r.status === "fulfilled" && r.value.temperature_c !== null && r.value.temperature_c !== undefined) readings.push(r.value);
+  if (!readings.length) throw new Error("all weather sources failed");
+  const temps = readings.map((r) => r.temperature_c).sort((a, b) => a - b);
+  const median = temps.length % 2 ? temps[(temps.length - 1) / 2] : (temps[temps.length / 2 - 1] + temps[temps.length / 2]) / 2;
+  const primary = readings[0];
   return { location: `${place.name}, ${place.country}`, latitude: place.latitude, longitude: place.longitude,
-    temperature_c: c.temperature_2m, humidity_pct: c.relative_humidity_2m, wind_kmh: c.wind_speed_10m,
-    observed_at: c.time, as_of: now(),
-    answer: `Current air temperature in ${place.name}, ${place.country} is ${c.temperature_2m} degrees Celsius (humidity ${c.relative_humidity_2m}%, wind ${c.wind_speed_10m} km/h), Open-Meteo current conditions at ${c.time} local time.`,
-    source: "https://api.open-meteo.com" };
+    temperature_c: median, humidity_pct: primary.humidity_pct ?? null, wind_kmh: primary.wind_kmh ?? null,
+    readings, observed_at: primary.observed_at, as_of: now(),
+    answer: `Current air temperature in ${place.name}, ${place.country} is ${median} degrees Celsius (median of ${readings.map((r) => `${r.source} ${r.temperature_c}C`).join(", ")}).`,
+    source: readings.map((r) => r.source).join(" + ") };
 }
 const ROUTES = {
   "/gas-price": gasPrice, "/stellar": stellar, "/tezos": tezos, "/coinpaprika": coinpaprika,
