@@ -1,0 +1,43 @@
+version: "1"
+kind: miner
+slug: sadio-beacon-validator
+protocol: generic
+name: "Sadio Ethereum Beacon Validator"
+description: "Ethereum validator effective balance and status from a public beacon node head state by validator index."
+base_url: https://sadio-exchange-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /validator
+    external_path: /beacon-validator
+    method: GET
+    description: "Ethereum validator status. validator_index is the numeric validator index. Returns effective_balance in ETH, actual balance, status, pubkey."
+    intents: [VALIDATOR_PERFORMANCE_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: validator_index
+            type: integer
+            intents: ["*"]
+            description: "Numeric Ethereum validator index, e.g. 1, 123456"
+intent_mapping:
+  VALIDATOR_PERFORMANCE_VERIFY_GENERAL:
+    endpoint: /validator
+    input:
+      validator_index:
+        from: validator_index
+    output:
+      effective_balance:
+        path: "effective_balance"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - VALIDATOR_PERFORMANCE_VERIFY_GENERAL

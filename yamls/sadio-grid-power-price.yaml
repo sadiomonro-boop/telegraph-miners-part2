@@ -1,0 +1,38 @@
+version: "1"
+kind: miner
+slug: sadio-grid-power-price
+protocol: generic
+name: "Sadio European Grid Power Price"
+description: "European day-ahead grid power price by bidding zone from energy-charts.info SMARD data, converted EUR/MWh to USD/MWh with a live ECB rate."
+base_url: https://sadio-security-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /grid
+    external_path: /grid-price
+    method: GET
+    description: "Grid power price. node_or_zone is a bidding zone, e.g. DE-LU, FR, NL, BE, AT. Returns lmp_usd_per_mwh, EUR price, interval and source."
+    intents: [GRID_POWER_PRICE_GENERAL]
+    params:
+      query:
+        required:
+          - name: node_or_zone
+            type: string
+            intents: ["*"]
+            description: "Bidding zone code, e.g. DE-LU, FR, NL"
+          - name: interval_start
+            type: string
+            intents: ["*"]
+            description: "Interval context, latest day-ahead is returned"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - GRID_POWER_PRICE_GENERAL

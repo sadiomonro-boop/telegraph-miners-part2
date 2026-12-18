@@ -1,0 +1,34 @@
+version: "1"
+kind: miner
+slug: sadio-kalshi-events
+protocol: generic
+name: "Sadio Kalshi Event Markets"
+description: "Regulated event-contract intelligence from Kalshi public API: open markets matching a topic with last price in cents and close time."
+base_url: https://sadio-exchange-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /events
+    external_path: /kalshi
+    method: GET
+    description: "Open Kalshi markets matching a topic. event is a keyword. Returns market titles, last price, yes bid/ask, close times."
+    intents: [EVENT_OUTCOME_RESOLUTION_GENERAL]
+    params:
+      query:
+        required:
+          - name: event
+            type: string
+            intents: ["*"]
+            description: "Event keyword, e.g. bitcoin, fed, election"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - EVENT_OUTCOME_RESOLUTION_GENERAL

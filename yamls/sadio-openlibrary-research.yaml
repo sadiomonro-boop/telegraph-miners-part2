@@ -1,0 +1,34 @@
+version: "1"
+kind: miner
+slug: sadio-openlibrary-research
+protocol: generic
+name: "Sadio Open Library Book Research"
+description: "Book research over Open Library: titles, authors, first publication year and edition counts for a topic or title search."
+base_url: https://sadio-research-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /search
+    external_path: /openlibrary
+    method: GET
+    description: "Search books. question is a topic, title or author. Returns answer with top books, source_count and sources."
+    intents: [RESEARCH_QUERY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "Book topic, title or author keywords"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - RESEARCH_QUERY_GENERAL

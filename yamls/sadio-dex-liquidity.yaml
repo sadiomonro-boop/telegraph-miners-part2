@@ -1,0 +1,49 @@
+version: "1"
+kind: miner
+slug: sadio-dex-liquidity
+protocol: generic
+name: "Sadio DEX Liquidity Depth"
+description: "DEX liquidity depth from DexScreener: deepest pair for a token or pair search with liquidity USD, 24h volume and price across chains."
+base_url: https://sadio-exchange-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /liquidity
+    external_path: /dex-liquidity
+    method: GET
+    description: "Deepest DEX liquidity for a token/pair. pool is a token symbol, pair or contract search term, e.g. USDC, WETH, PEPE. Returns liquidity_usd of the deepest pair plus alternatives."
+    intents: [LIQUIDITY_DEPTH_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: pool
+            type: string
+            intents: ["*"]
+            description: "Token symbol or pair search term, e.g. USDC, WETH"
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Optional chain name, e.g. ethereum, solana, base"
+intent_mapping:
+  LIQUIDITY_DEPTH_VERIFY_GENERAL:
+    endpoint: /liquidity
+    input:
+      pool:
+        from: pool
+      chain:
+        from: chain
+    output:
+      liquidity_usd:
+        path: "liquidity_usd"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - LIQUIDITY_DEPTH_VERIFY_GENERAL

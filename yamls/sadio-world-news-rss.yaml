@@ -1,0 +1,35 @@
+version: "1"
+kind: miner
+slug: sadio-world-news-rss
+protocol: generic
+name: "Sadio World News Headlines"
+description: "World news headlines and topic search aggregated live from BBC World, Al Jazeera and DW English RSS feeds, ranked by topic match with source URLs."
+base_url: https://sadio-research-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /news
+    external_path: /news
+    method: GET
+    description: "Latest world news matching a topic. query or topic is keywords, e.g. climate, Ukraine, bitcoin. Returns headlines, urls, top_headline and an answer summary."
+    intents: [NEWS_SEARCH_GENERAL, NEWS_HEADLINES_GENERAL]
+    params:
+      query:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "News topic keywords, e.g. climate, Ukraine, bitcoin"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - NEWS_SEARCH_GENERAL
+    - NEWS_HEADLINES_GENERAL

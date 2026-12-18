@@ -1,0 +1,60 @@
+version: "1"
+kind: miner
+slug: sadio-coinpaprika-market
+protocol: generic
+name: "Sadio CoinPaprika Market Data"
+description: "Crypto market data from CoinPaprika: USD price, market cap, 24h volume, rank and supply for BTC, ETH, SOL, BNB, XRP and other assets."
+base_url: https://sadio-exchange-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /market
+    external_path: /coinpaprika
+    method: GET
+    description: "Crypto asset market data. symbol is BTC, ETH, SOL, BNB, XRP etc. Returns price_usd, market_cap_usd, volume_24h_usd, rank, supply and an answer sentence."
+    intents: [FINANCIAL_DATA_GENERAL, CRYPTO_PRICE_USD]
+    params:
+      query:
+        required:
+          - name: symbol
+            type: string
+            intents: ["*"]
+            description: "Asset symbol, e.g. BTC, ETH, SOL, BNB, XRP"
+intent_mapping:
+  CRYPTO_PRICE_USD:
+    endpoint: /market
+    input:
+      symbol:
+        from: symbol
+        how: "Upper-case symbol"
+    output:
+      price_usd:
+        path: "price_usd"
+  FINANCIAL_DATA_GENERAL:
+    endpoint: /market
+    input:
+      symbol:
+        from: asset
+        how: "Upper-case asset symbol"
+    output:
+      asset:
+        path: "asset"
+      market_cap_usd:
+        path: "market_cap_usd"
+      volume_24h_usd:
+        path: "volume_24h_usd"
+      as_of:
+        path: "as_of"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - FINANCIAL_DATA_GENERAL
+    - CRYPTO_PRICE_USD

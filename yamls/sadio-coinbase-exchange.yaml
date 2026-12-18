@@ -1,0 +1,45 @@
+version: "1"
+kind: miner
+slug: sadio-coinbase-exchange
+protocol: generic
+name: "Sadio Coinbase Exchange Price"
+description: "Live spot price from Coinbase Exchange public API (no key). Answers the current USD price of BTC, ETH, SOL, BNB, XRP via product ids such as BTC-USD. Price is the top-level price field."
+base_url: https://api.exchange.coinbase.com
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://docs.cdp.coinbase.com/exchange/docs/welcome
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /ticker
+    external_path: /products/{product_id}/ticker
+    method: GET
+    description: "Current Coinbase Exchange ticker. product_id is symbol plus -USD, for example BTC-USD, ETH-USD, SOL-USD, XRP-USD. Returns price, bid, ask, volume, time."
+    intents: [CRYPTO_PRICE_USD]
+    params:
+      path:
+        required:
+          - name: product_id
+            type: string
+            intents: ["*"]
+            description: "Product id, symbol plus -USD, e.g. BTC-USD, ETH-USD, SOL-USD, XRP-USD"
+intent_mapping:
+  CRYPTO_PRICE_USD:
+    endpoint: /ticker
+    input:
+      product_id:
+        from: symbol
+        how: "Upper-case symbol plus -USD, e.g. BTC becomes BTC-USD"
+    output:
+      price_usd:
+        path: "price"
+        how: "Last traded price in USD"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - CRYPTO_PRICE_USD

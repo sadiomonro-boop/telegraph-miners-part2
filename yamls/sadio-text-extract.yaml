@@ -1,0 +1,47 @@
+version: "1"
+kind: miner
+slug: sadio-text-extract
+protocol: generic
+name: "Sadio Text Summary and Entities"
+description: "Transparent in-miner text extraction computed in the Worker: extractive summarisation ranked by keyword density, and entity extraction for proper names, emails, URLs, dates and money."
+base_url: https://sadio-text-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /summarize
+    external_path: /summarize
+    method: GET
+    description: "Extractive summarisation. text is the document. Returns summary sentences in original order with method note."
+    intents: [TEXT_SUMMARIZATION_GENERAL]
+    params:
+      query:
+        required:
+          - name: text
+            type: string
+            intents: ["*"]
+            description: "Document text to summarise"
+  - path: /entities
+    external_path: /entities
+    method: GET
+    description: "Entity extraction. text is the source text. Returns typed entities: proper names, emails, URLs, dates, money."
+    intents: [ENTITY_EXTRACTION_GENERAL]
+    params:
+      query:
+        required:
+          - name: text
+            type: string
+            intents: ["*"]
+            description: "Text to extract entities from"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - TEXT_SUMMARIZATION_GENERAL
+    - ENTITY_EXTRACTION_GENERAL

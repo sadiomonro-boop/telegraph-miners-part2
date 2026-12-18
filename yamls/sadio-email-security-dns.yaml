@@ -1,0 +1,39 @@
+version: "1"
+kind: miner
+slug: sadio-email-security-dns
+protocol: generic
+name: "Sadio Email Security DNS"
+description: "Email authentication and DNS record checks via Cloudflare DNS-over-HTTPS: MX, SPF, DMARC, A and AAAA records with a spoofing-protection verdict."
+base_url: https://sadio-security-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /dns
+    external_path: /email-security
+    method: GET
+    description: "Email security DNS check. domain e.g. google.com. Returns mx, spf, dmarc, a_records, lookup_ok and an answer verdict."
+    intents: [EMAIL_SECURITY_GENERAL, DNS_RECORD_LOOKUP_GENERAL]
+    params:
+      query:
+        required:
+          - name: domain
+            type: string
+            intents: ["*"]
+            description: "Domain name, e.g. google.com"
+          - name: record_type
+            type: string
+            intents: ["*"]
+            description: "Record type context: MX, TXT, A, AAAA"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - EMAIL_SECURITY_GENERAL
+    - DNS_RECORD_LOOKUP_GENERAL

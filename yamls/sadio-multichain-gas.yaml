@@ -1,0 +1,48 @@
+version: "1"
+kind: miner
+slug: sadio-multichain-gas
+protocol: generic
+name: "Sadio Multi-Chain Gas Price"
+description: "Live gas price in gwei for ethereum, polygon, base, arbitrum, optimism, bnb and avalanche, read from public JSON-RPC nodes with fallbacks and returned as answer-shaped JSON."
+base_url: https://sadio-exchange-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /gas-price
+    external_path: /gas-price
+    method: GET
+    description: "Current gas price for a chain. chain is one of ethereum, polygon, base, arbitrum, optimism, bnb, avalanche. Returns chain, gas_price_gwei, gas_price_wei, answer, as_of."
+    intents: [GAS_PRICE_GENERAL]
+    params:
+      query:
+        required:
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Chain name: ethereum, polygon, base, arbitrum, optimism, bnb or avalanche"
+intent_mapping:
+  GAS_PRICE_GENERAL:
+    endpoint: /gas-price
+    input:
+      chain:
+        from: chain
+        how: "Lower-case chain name"
+    output:
+      chain:
+        path: "chain"
+      gas_price_gwei:
+        path: "gas_price_gwei"
+      as_of:
+        path: "as_of"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - GAS_PRICE_GENERAL

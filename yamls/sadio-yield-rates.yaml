@@ -1,0 +1,55 @@
+version: "1"
+kind: miner
+slug: sadio-yield-rates
+protocol: generic
+name: "Sadio DeFi Yield Rates"
+description: "DeFi yield pool APY from DefiLlama yields: filter by project, symbol and chain, ranked by TVL, with base APY and TVL."
+base_url: https://sadio-exchange-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /yields
+    external_path: /yield-rates
+    method: GET
+    description: "DeFi yield pools. project e.g. lido or aave, symbol e.g. STETH or USDC, chain e.g. Ethereum. Returns supply_apy of the largest matching pool plus alternatives."
+    intents: [CRYPTO_YIELD_RATE_GENERAL]
+    params:
+      query:
+        required:
+          - name: project
+            type: string
+            intents: ["*"]
+            description: "Protocol/project name, e.g. lido, aave"
+          - name: symbol
+            type: string
+            intents: ["*"]
+            description: "Token symbol, e.g. STETH, USDC, ETH"
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Chain name, e.g. Ethereum, Solana, Base"
+intent_mapping:
+  CRYPTO_YIELD_RATE_GENERAL:
+    endpoint: /yields
+    input:
+      project:
+        from: project
+      symbol:
+        from: symbol
+      chain:
+        from: chain
+    output:
+      supply_apy:
+        path: "supply_apy"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - CRYPTO_YIELD_RATE_GENERAL

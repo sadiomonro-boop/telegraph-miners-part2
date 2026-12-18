@@ -1,0 +1,35 @@
+version: "1"
+kind: miner
+slug: sadio-wikipedia-search
+protocol: generic
+name: "Sadio Wikipedia Search and Summary"
+description: "Web search and question answering over English Wikipedia: ranked articles with snippets plus the lead summary extract of the top article, with source URLs."
+base_url: https://sadio-research-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /search
+    external_path: /wikipedia
+    method: GET
+    description: "Search Wikipedia and summarise the top article. query is the topic or question. Returns answer extract, sources and ranked results."
+    intents: [WEB_SEARCH_GENERAL, QUESTION_ANSWERING_GENERAL]
+    params:
+      query:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Topic or question, e.g. Bitcoin, photosynthesis"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - WEB_SEARCH_GENERAL
+    - QUESTION_ANSWERING_GENERAL

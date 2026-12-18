@@ -1,0 +1,35 @@
+version: "1"
+kind: miner
+slug: sadio-openai-status
+protocol: generic
+name: "Sadio OpenAI API Health"
+description: "OpenAI API health and uptime status from status.openai.com: overall indicator, component statuses and active incidents."
+base_url: https://sadio-security-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /status
+    external_path: /status
+    method: GET
+    description: "OpenAI service health. service accepted for context, currently OpenAI. Returns status description, healthy boolean, components and incidents."
+    intents: [API_HEALTH_CHECK_GENERAL, SERVER_UPTIME_MONITOR_GENERAL]
+    params:
+      query:
+        required:
+          - name: service
+            type: string
+            intents: ["*"]
+            description: "Service name, OpenAI"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - API_HEALTH_CHECK_GENERAL
+    - SERVER_UPTIME_MONITOR_GENERAL

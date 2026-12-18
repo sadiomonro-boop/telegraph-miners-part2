@@ -1,0 +1,34 @@
+version: "1"
+kind: miner
+slug: sadio-manifold-events
+protocol: generic
+name: "Sadio Manifold Event Markets"
+description: "Prediction-market event outcome intelligence from Manifold Markets: search markets by topic and read probability or resolution."
+base_url: https://sadio-exchange-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /events
+    external_path: /manifold
+    method: GET
+    description: "Search Manifold prediction markets. event is the topic or question keywords. Returns top market probability or resolution, close time and URLs."
+    intents: [EVENT_OUTCOME_RESOLUTION_GENERAL]
+    params:
+      query:
+        required:
+          - name: event
+            type: string
+            intents: ["*"]
+            description: "Event topic or keywords, e.g. bitcoin, election, AI"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - EVENT_OUTCOME_RESOLUTION_GENERAL

@@ -1,0 +1,34 @@
+version: "1"
+kind: miner
+slug: sadio-datacite-research
+protocol: generic
+name: "Sadio DataCite Research Search"
+description: "Research output search over DataCite DOI registry: datasets, papers and other registered outputs with DOIs, publishers and years."
+base_url: https://sadio-research-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /search
+    external_path: /datacite
+    method: GET
+    description: "Search DataCite registered research outputs. question is the topic. Returns answer, source_count, DOI sources and top items."
+    intents: [RESEARCH_QUERY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "Research question or topic keywords"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - RESEARCH_QUERY_GENERAL

@@ -1,0 +1,47 @@
+version: "1"
+kind: miner
+slug: sadio-blockstream-bitcoin
+protocol: generic
+name: "Sadio Blockstream Bitcoin"
+description: "Bitcoin intelligence from Blockstream: address BTC balance with funded/spent totals, and transaction confirmation status by txid."
+base_url: https://sadio-exchange-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /address
+    external_path: /bitcoin
+    method: GET
+    description: "Bitcoin address balance. address is a BTC address. Returns balance in BTC, funded/spent totals, transaction count."
+    intents: [WALLET_BALANCE_CHECK_GENERAL]
+    params:
+      query:
+        required:
+          - name: address
+            type: string
+            intents: ["*"]
+            description: "Bitcoin address"
+  - path: /transaction
+    external_path: /bitcoin
+    method: GET
+    description: "Bitcoin transaction lookup. tx_hash is the 64-hex txid. Returns confirmed/pending, block height, total output BTC, fee sats."
+    intents: [ONCHAIN_TX_LOOKUP_GENERAL]
+    params:
+      query:
+        required:
+          - name: tx_hash
+            type: string
+            intents: ["*"]
+            description: "Bitcoin txid, 64 hex characters"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - WALLET_BALANCE_CHECK_GENERAL
+    - ONCHAIN_TX_LOOKUP_GENERAL

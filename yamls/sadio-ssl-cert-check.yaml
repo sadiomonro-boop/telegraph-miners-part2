@@ -1,0 +1,43 @@
+version: "1"
+kind: miner
+slug: sadio-ssl-cert-check
+protocol: generic
+name: "Sadio TLS Certificate Check"
+description: "Live TLS certificate validity check by completing a real HTTPS handshake from Cloudflare's network; expired and self-signed certificates correctly return invalid."
+base_url: https://sadio-security-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /ssl
+    external_path: /ssl-check
+    method: GET
+    description: "TLS certificate check. host is a hostname, e.g. google.com, github.com, expired.badssl.com. Returns certificate_valid boolean and evidence detail."
+    intents: [SSL_VERIFICATION_CERT]
+    params:
+      query:
+        required:
+          - name: host
+            type: string
+            intents: ["*"]
+            description: "Hostname without scheme, e.g. google.com"
+intent_mapping:
+  SSL_VERIFICATION_CERT:
+    endpoint: /ssl
+    input:
+      host:
+        from: host
+    output:
+      certificate_valid:
+        path: "certificate_valid"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - SSL_VERIFICATION_CERT

@@ -1,0 +1,42 @@
+version: "1"
+kind: miner
+slug: sadio-osv-package-security
+protocol: generic
+name: "Sadio OSV Package Security Review"
+description: "Open-source package security review from OSV.dev: known vulnerabilities for a package and ecosystem with advisory ids and summaries."
+base_url: https://sadio-security-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /package
+    external_path: /package-security
+    method: GET
+    description: "Package vulnerability review. target is package name, ecosystem is npm/PyPI/Go etc, optional version. Returns vulnerability_count, issues and verdict."
+    intents: [SECURITY_REVIEW_GENERAL]
+    params:
+      query:
+        required:
+          - name: target
+            type: string
+            intents: ["*"]
+            description: "Package name, e.g. lodash, requests"
+          - name: ecosystem
+            type: string
+            intents: ["*"]
+            description: "Ecosystem, e.g. npm, PyPI, Go, Maven"
+          - name: version
+            type: string
+            intents: ["*"]
+            description: "Optional exact version"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - SECURITY_REVIEW_GENERAL

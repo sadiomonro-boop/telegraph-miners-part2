@@ -1,0 +1,34 @@
+version: "1"
+kind: miner
+slug: sadio-gbif-species
+protocol: generic
+name: "Sadio GBIF Species Taxonomy"
+description: "Species taxonomy lookup from GBIF: scientific name, rank, status and full classification with match confidence for a species name."
+base_url: https://sadio-research-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /species
+    external_path: /species
+    method: GET
+    description: "GBIF species match. question is a species common or scientific name, e.g. Panthera leo. Returns classification, confidence and GBIF source URL."
+    intents: [RESEARCH_QUERY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "Species name, scientific or common, e.g. Panthera leo"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - RESEARCH_QUERY_GENERAL

@@ -1,0 +1,48 @@
+version: "1"
+kind: miner
+slug: sadio-currency-rates
+protocol: generic
+name: "Sadio Currency Rates FX"
+description: "Daily mid-market FX rates from the open currency-api dataset (no key). One call returns how many EUR, CAD and SEK one US dollar buys at usd.eur, usd.cad, usd.sek. Do not invert."
+base_url: https://latest.currency-api.pages.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/fawazahmed0/exchange-api
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /usd-rates
+    external_path: /v1/currencies/usd.json
+    method: GET
+    description: "Latest USD exchange-rate table. Takes no parameters. Returns {date, usd:{eur, cad, sek, ...}} where each value is how many units of that currency one US dollar buys, e.g. usd.eur=0.932 means 1 USD = 0.932 EUR."
+    intents: [FX_NOW_EUR, FX_NOW_CAD, FX_NOW_SEK]
+intent_mapping:
+  FX_NOW_EUR:
+    endpoint: /usd-rates
+    output:
+      rate:
+        path: "usd.eur"
+        how: "EUR per 1 USD, exactly as returned. Do not invert."
+  FX_NOW_CAD:
+    endpoint: /usd-rates
+    output:
+      rate:
+        path: "usd.cad"
+        how: "CAD per 1 USD, exactly as returned. Do not invert."
+  FX_NOW_SEK:
+    endpoint: /usd-rates
+    output:
+      rate:
+        path: "usd.sek"
+        how: "SEK per 1 USD, exactly as returned. Do not invert."
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - FX_NOW_EUR
+    - FX_NOW_CAD
+    - FX_NOW_SEK

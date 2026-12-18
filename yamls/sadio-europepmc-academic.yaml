@@ -1,0 +1,34 @@
+version: "1"
+kind: miner
+slug: sadio-europepmc-academic
+protocol: generic
+name: "Sadio Europe PMC Academic Search"
+description: "Scholarly paper search over Europe PMC (life sciences and biomedicine): titles, journals, years, DOIs and total matches for a research query."
+base_url: https://sadio-research-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /search
+    external_path: /academic-search
+    method: GET
+    description: "Search scholarly papers. query is the research topic. Returns answer with top papers, paper_titles, dois, total_matches."
+    intents: [ACADEMIC_SEARCH_GENERAL]
+    params:
+      query:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Research topic or keywords, e.g. CRISPR gene editing"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - ACADEMIC_SEARCH_GENERAL

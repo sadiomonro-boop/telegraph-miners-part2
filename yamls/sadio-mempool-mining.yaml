@@ -1,0 +1,27 @@
+version: "1"
+kind: miner
+slug: sadio-mempool-mining
+protocol: generic
+name: "Sadio Bitcoin Mining Hashprice"
+description: "Bitcoin mining intelligence from mempool.space: block height, network hashrate and estimated hashprice in sats and USD per PH per day from block subsidy."
+base_url: https://sadio-exchange-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /mining
+    external_path: /mempool-mining
+    method: GET
+    description: "Bitcoin mining snapshot. Takes no required parameters. Returns block_height, hashrate_eh_s, hashprice_sats_per_ph_day, hashprice_usd_per_ph_day and methodology in the answer."
+    intents: [MINING_HASHPRICE_VERIFY_GENERAL]
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - MINING_HASHPRICE_VERIFY_GENERAL

@@ -1,0 +1,45 @@
+version: "1"
+kind: miner
+slug: sadio-stablecoin-supply
+protocol: generic
+name: "Sadio Stablecoin Supply"
+description: "Stablecoin circulating supply, peg price and per-chain breakdown from DefiLlama stablecoins data for USDT, USDC, DAI and others. Supply and peg data, honestly labelled not a reserve attestation."
+base_url: https://sadio-exchange-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /supply
+    external_path: /stablecoin-supply
+    method: GET
+    description: "Stablecoin circulating supply. token is USDT, USDC, DAI etc. Returns total_supply in USD, peg price, largest chains and an answer sentence."
+    intents: [TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL, FINANCIAL_DATA_GENERAL]
+    params:
+      query:
+        required:
+          - name: token
+            type: string
+            intents: ["*"]
+            description: "Stablecoin symbol, e.g. USDT, USDC, DAI"
+intent_mapping:
+  TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL:
+    endpoint: /supply
+    input:
+      token:
+        from: token
+        how: "Upper-case stablecoin symbol"
+    output:
+      total_supply:
+        path: "total_supply"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL
+    - FINANCIAL_DATA_GENERAL

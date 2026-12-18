@@ -1,0 +1,35 @@
+version: "1"
+kind: miner
+slug: sadio-internetdb-threat
+protocol: generic
+name: "Sadio Shodan InternetDB Threat"
+description: "IP exposure and threat intelligence from Shodan InternetDB: open ports, known CVEs, hostnames, tags and a risk verdict for an IP address."
+base_url: https://sadio-security-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /ip
+    external_path: /internetdb
+    method: GET
+    description: "IP exposure lookup. ip is an IPv4 address. Returns ports, vulns, hostnames, tags, verdict and risk level."
+    intents: [THREAT_IP_REPUTATION_GENERAL, PORT_SCAN_AUDIT_GENERAL]
+    params:
+      query:
+        required:
+          - name: ip
+            type: string
+            intents: ["*"]
+            description: "IPv4 address, e.g. 8.8.8.8"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - THREAT_IP_REPUTATION_GENERAL
+    - PORT_SCAN_AUDIT_GENERAL

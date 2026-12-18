@@ -1,0 +1,38 @@
+version: "1"
+kind: miner
+slug: sadio-grammar-check
+protocol: generic
+name: "Sadio LanguageTool Grammar Check"
+description: "Grammar and spelling check via LanguageTool public API: issues with offsets, messages and replacement suggestions for supplied text."
+base_url: https://sadio-text-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /grammar
+    external_path: /grammar
+    method: GET
+    description: "Grammar/spell check. text is the text to check, language e.g. en-US. Returns error_count, matches with suggestions and an answer summary."
+    intents: [GRAMMAR_SPELL_CHECK_GENERAL]
+    params:
+      query:
+        required:
+          - name: text
+            type: string
+            intents: ["*"]
+            description: "Text to check for grammar and spelling"
+          - name: language
+            type: string
+            intents: ["*"]
+            description: "Language code, e.g. en-US, en-GB, de-DE"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - GRAMMAR_SPELL_CHECK_GENERAL

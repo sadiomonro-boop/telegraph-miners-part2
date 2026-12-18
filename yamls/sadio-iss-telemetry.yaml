@@ -1,0 +1,38 @@
+version: "1"
+kind: miner
+slug: sadio-iss-telemetry
+protocol: generic
+name: "Sadio ISS Telemetry"
+description: "International Space Station live telemetry: latitude, longitude, altitude, velocity and visibility from wheretheiss.at."
+base_url: https://sadio-research-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /iss
+    external_path: /iss
+    method: GET
+    description: "ISS position telemetry. sensor/metric accepted for context. Returns latitude, longitude, altitude km, velocity km/h, observed_at."
+    intents: [SENSOR_TELEMETRY_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: sensor
+            type: string
+            intents: ["*"]
+            description: "Sensor name, ISS"
+          - name: metric
+            type: string
+            intents: ["*"]
+            description: "Metric, e.g. position, altitude"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - SENSOR_TELEMETRY_VERIFY_GENERAL

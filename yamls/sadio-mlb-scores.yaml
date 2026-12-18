@@ -1,0 +1,39 @@
+version: "1"
+kind: miner
+slug: sadio-mlb-scores
+protocol: generic
+name: "Sadio MLB Scores"
+description: "MLB game scores and schedule from the official MLB Stats API by date: teams, scores, status and winner."
+base_url: https://sadio-text-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /mlb
+    external_path: /mlb
+    method: GET
+    description: "MLB games for a date. date is YYYY-MM-DD, game optional context. Returns games with home/away teams, scores, status, winner."
+    intents: [SPORTS_SCORE_GENERAL, GAME_RESULT_GENERAL]
+    params:
+      query:
+        required:
+          - name: date
+            type: string
+            intents: ["*"]
+            description: "Date YYYY-MM-DD"
+          - name: game
+            type: string
+            intents: ["*"]
+            description: "Game or team context"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - SPORTS_SCORE_GENERAL
+    - GAME_RESULT_GENERAL

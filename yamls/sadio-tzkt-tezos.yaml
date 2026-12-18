@@ -1,0 +1,47 @@
+version: "1"
+kind: miner
+slug: sadio-tzkt-tezos
+protocol: generic
+name: "Sadio TzKT Tezos"
+description: "Tezos network intelligence from TzKT: account XTZ balance and transaction status by operation hash."
+base_url: https://sadio-exchange-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /account
+    external_path: /tezos
+    method: GET
+    description: "Tezos account balance. address starts with tz1/tz2/tz3/KT1. Returns balance in XTZ and an answer sentence."
+    intents: [WALLET_BALANCE_CHECK_GENERAL]
+    params:
+      query:
+        required:
+          - name: address
+            type: string
+            intents: ["*"]
+            description: "Tezos address starting tz1, tz2, tz3 or KT1"
+  - path: /transaction
+    external_path: /tezos
+    method: GET
+    description: "Tezos transaction lookup by operation hash (starts with o). Returns status, level, sender, target, amount in XTZ."
+    intents: [ONCHAIN_TX_LOOKUP_GENERAL]
+    params:
+      query:
+        required:
+          - name: tx_hash
+            type: string
+            intents: ["*"]
+            description: "Tezos operation hash starting with o"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - WALLET_BALANCE_CHECK_GENERAL
+    - ONCHAIN_TX_LOOKUP_GENERAL

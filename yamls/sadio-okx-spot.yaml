@@ -1,0 +1,45 @@
+version: "1"
+kind: miner
+slug: sadio-okx-spot
+protocol: generic
+name: "Sadio OKX Spot Price"
+description: "Live spot price from OKX public market API (no key). Answers the current USD price of BTC, ETH, SOL, BNB, XRP and other listed pairs. Price is the last traded price in data[0].last for the requested instId such as BTC-USDT (USDT is within tolerance of USD)."
+base_url: https://www.okx.com
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://www.okx.com/docs-v5/en/
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /ticker
+    external_path: /api/v5/market/ticker
+    method: GET
+    description: "Current spot ticker from OKX. Call with instId set to the trading pair: symbol plus -USDT, for example BTC-USDT for BTC, ETH-USDT for ETH, SOL-USDT, BNB-USDT, XRP-USDT. Returns data[0].last (last price), bidPx, askPx, vol24h."
+    intents: [CRYPTO_PRICE_USD]
+    params:
+      query:
+        required:
+          - name: instId
+            type: string
+            intents: ["*"]
+            description: "Trading pair, symbol plus -USDT, e.g. BTC-USDT, ETH-USDT, SOL-USDT, BNB-USDT, XRP-USDT"
+intent_mapping:
+  CRYPTO_PRICE_USD:
+    endpoint: /ticker
+    input:
+      instId:
+        from: symbol
+        how: "Upper-case symbol plus -USDT, e.g. BTC becomes BTC-USDT"
+    output:
+      price_usd:
+        path: "data.0.last"
+        how: "Last traded price in USDT, treated as USD"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - CRYPTO_PRICE_USD

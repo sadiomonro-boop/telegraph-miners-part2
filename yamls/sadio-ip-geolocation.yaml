@@ -1,0 +1,34 @@
+version: "1"
+kind: miner
+slug: sadio-ip-geolocation
+protocol: generic
+name: "Sadio IP Geolocation"
+description: "IP geolocation from freeipapi: country, city, region, latitude, longitude, network organisation and timezone for an IP address."
+base_url: https://sadio-security-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /geo
+    external_path: /ip-geo
+    method: GET
+    description: "IP geolocation lookup. ip is an IPv4 address. Returns country, city, latitude, longitude, isp/network and an answer sentence."
+    intents: [IP_GEOLOCATION_GENERAL]
+    params:
+      query:
+        required:
+          - name: ip
+            type: string
+            intents: ["*"]
+            description: "IPv4 address, e.g. 8.8.8.8"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - IP_GEOLOCATION_GENERAL

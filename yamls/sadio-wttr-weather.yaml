@@ -1,0 +1,54 @@
+version: "1"
+kind: miner
+slug: sadio-wttr-weather
+protocol: generic
+name: "Sadio wttr.in Weather"
+description: "Current weather from wttr.in (no key). Answers current air temperature in Celsius for a city such as London, Karachi or Tokyo at current_condition[0].temp_C."
+base_url: https://wttr.in
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/chubin/wttr.in
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /weather
+    external_path: /{location}
+    method: GET
+    description: "Current weather for a place name. location is a city name such as London, Karachi or Tokyo. Always also send format=j1. Returns current_condition[0].temp_C (Celsius), FeelsLikeC, humidity, weatherDesc."
+    intents: [WEATHER_CHECK_TEMPERATURE]
+    params:
+      query:
+        required:
+          - name: format
+            type: string
+            intents: ["*"]
+            description: "Always exactly j1 for JSON"
+      path:
+        required:
+          - name: location
+            type: string
+            intents: ["*"]
+            description: "City or place name, e.g. London, Karachi, Tokyo"
+intent_mapping:
+  WEATHER_CHECK_TEMPERATURE:
+    endpoint: /weather
+    input:
+      location:
+        from: location
+        how: "City name only, e.g. London"
+      format:
+        from: const
+        value: "j1"
+    output:
+      temperature_c:
+        path: "current_condition.0.temp_C"
+        how: "Current temperature in degrees Celsius"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - WEATHER_CHECK_TEMPERATURE

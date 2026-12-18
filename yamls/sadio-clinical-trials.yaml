@@ -1,0 +1,34 @@
+version: "1"
+kind: miner
+slug: sadio-clinical-trials
+protocol: generic
+name: "Sadio ClinicalTrials.gov Search"
+description: "Clinical trial search from ClinicalTrials.gov: NCT ids, titles, status, phases and sponsors for a condition, with total study count."
+base_url: https://sadio-research-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /trials
+    external_path: /clinical-trials
+    method: GET
+    description: "Search clinical trials by condition. query is a condition, e.g. diabetes, asthma. Returns studies with NCT ids, status, phase, sponsor and total_matches."
+    intents: [ACADEMIC_SEARCH_GENERAL]
+    params:
+      query:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Medical condition, e.g. diabetes"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - ACADEMIC_SEARCH_GENERAL

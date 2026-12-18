@@ -1,0 +1,38 @@
+version: "1"
+kind: miner
+slug: sadio-eonet-events
+protocol: generic
+name: "Sadio NASA EONET Natural Events"
+description: "Open natural events from NASA EONET: severe storms, wildfires, volcanoes and other active events with dates and coordinates, honestly labelled as a global feed."
+base_url: https://sadio-research-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /events
+    external_path: /natural-events
+    method: GET
+    description: "Open NASA EONET natural events, last 30 days. location is accepted for context; feed is global. Returns storm count, risk level and event list."
+    intents: [STORM_ALERT_GENERAL]
+    params:
+      query:
+        required:
+          - name: location
+            type: string
+            intents: ["*"]
+            description: "Location context, e.g. Florida, global"
+          - name: window_hours
+            type: integer
+            intents: ["*"]
+            description: "Window in hours, e.g. 72"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - STORM_ALERT_GENERAL

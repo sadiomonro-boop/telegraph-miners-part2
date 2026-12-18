@@ -1,0 +1,47 @@
+version: "1"
+kind: miner
+slug: sadio-stellar-horizon
+protocol: generic
+name: "Sadio Stellar Horizon"
+description: "Stellar network intelligence from Horizon: account XLM and asset balances, and transaction confirmation status by hash."
+base_url: https://sadio-exchange-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /account
+    external_path: /stellar
+    method: GET
+    description: "Stellar account balance. address is a Stellar public key starting with G. Returns balance in XLM plus all asset balances and an answer sentence."
+    intents: [WALLET_BALANCE_CHECK_GENERAL]
+    params:
+      query:
+        required:
+          - name: address
+            type: string
+            intents: ["*"]
+            description: "Stellar account public key, starts with G, 56 characters"
+  - path: /transaction
+    external_path: /stellar
+    method: GET
+    description: "Stellar transaction lookup. tx_hash is the 64-hex Stellar transaction hash. Returns status confirmed/failed, ledger, source account, fee."
+    intents: [ONCHAIN_TX_LOOKUP_GENERAL]
+    params:
+      query:
+        required:
+          - name: tx_hash
+            type: string
+            intents: ["*"]
+            description: "Stellar transaction hash, 64 hex characters"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - WALLET_BALANCE_CHECK_GENERAL
+    - ONCHAIN_TX_LOOKUP_GENERAL

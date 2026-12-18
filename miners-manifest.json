@@ -1,0 +1,379 @@
+[
+  {
+    "slug": "sadio-okx-spot",
+    "name": "Sadio OKX Spot Price",
+    "base_url": "https://www.okx.com",
+    "intents": [
+      "CRYPTO_PRICE_USD"
+    ],
+    "yaml": "yamls/sadio-okx-spot.yaml"
+  },
+  {
+    "slug": "sadio-coinbase-exchange",
+    "name": "Sadio Coinbase Exchange Price",
+    "base_url": "https://api.exchange.coinbase.com",
+    "intents": [
+      "CRYPTO_PRICE_USD"
+    ],
+    "yaml": "yamls/sadio-coinbase-exchange.yaml"
+  },
+  {
+    "slug": "sadio-currency-rates",
+    "name": "Sadio Currency Rates FX",
+    "base_url": "https://latest.currency-api.pages.dev",
+    "intents": [
+      "FX_NOW_EUR",
+      "FX_NOW_CAD",
+      "FX_NOW_SEK"
+    ],
+    "yaml": "yamls/sadio-currency-rates.yaml"
+  },
+  {
+    "slug": "sadio-wttr-weather",
+    "name": "Sadio wttr.in Weather",
+    "base_url": "https://wttr.in",
+    "intents": [
+      "WEATHER_CHECK_TEMPERATURE"
+    ],
+    "yaml": "yamls/sadio-wttr-weather.yaml"
+  },
+  {
+    "slug": "sadio-yahoo-stock",
+    "name": "Sadio Yahoo Finance Stock Price",
+    "base_url": "https://query2.finance.yahoo.com",
+    "intents": [
+      "STOCK_PRICE_US_EQUITY"
+    ],
+    "yaml": "yamls/sadio-yahoo-stock.yaml"
+  },
+  {
+    "slug": "sadio-multichain-gas",
+    "name": "Sadio Multi-Chain Gas Price",
+    "base_url": "https://sadio-exchange-miners.sadiomonro.workers.dev",
+    "intents": [
+      "GAS_PRICE_GENERAL"
+    ],
+    "yaml": "yamls/sadio-multichain-gas.yaml"
+  },
+  {
+    "slug": "sadio-stellar-horizon",
+    "name": "Sadio Stellar Horizon",
+    "base_url": "https://sadio-exchange-miners.sadiomonro.workers.dev",
+    "intents": [
+      "WALLET_BALANCE_CHECK_GENERAL",
+      "ONCHAIN_TX_LOOKUP_GENERAL"
+    ],
+    "yaml": "yamls/sadio-stellar-horizon.yaml"
+  },
+  {
+    "slug": "sadio-tzkt-tezos",
+    "name": "Sadio TzKT Tezos",
+    "base_url": "https://sadio-exchange-miners.sadiomonro.workers.dev",
+    "intents": [
+      "WALLET_BALANCE_CHECK_GENERAL",
+      "ONCHAIN_TX_LOOKUP_GENERAL"
+    ],
+    "yaml": "yamls/sadio-tzkt-tezos.yaml"
+  },
+  {
+    "slug": "sadio-coinpaprika-market",
+    "name": "Sadio CoinPaprika Market Data",
+    "base_url": "https://sadio-exchange-miners.sadiomonro.workers.dev",
+    "intents": [
+      "FINANCIAL_DATA_GENERAL",
+      "CRYPTO_PRICE_USD"
+    ],
+    "yaml": "yamls/sadio-coinpaprika-market.yaml"
+  },
+  {
+    "slug": "sadio-manifold-events",
+    "name": "Sadio Manifold Event Markets",
+    "base_url": "https://sadio-exchange-miners.sadiomonro.workers.dev",
+    "intents": [
+      "EVENT_OUTCOME_RESOLUTION_GENERAL"
+    ],
+    "yaml": "yamls/sadio-manifold-events.yaml"
+  },
+  {
+    "slug": "sadio-kalshi-events",
+    "name": "Sadio Kalshi Event Markets",
+    "base_url": "https://sadio-exchange-miners.sadiomonro.workers.dev",
+    "intents": [
+      "EVENT_OUTCOME_RESOLUTION_GENERAL"
+    ],
+    "yaml": "yamls/sadio-kalshi-events.yaml"
+  },
+  {
+    "slug": "sadio-stablecoin-supply",
+    "name": "Sadio Stablecoin Supply",
+    "base_url": "https://sadio-exchange-miners.sadiomonro.workers.dev",
+    "intents": [
+      "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+      "FINANCIAL_DATA_GENERAL"
+    ],
+    "yaml": "yamls/sadio-stablecoin-supply.yaml"
+  },
+  {
+    "slug": "sadio-yield-rates",
+    "name": "Sadio DeFi Yield Rates",
+    "base_url": "https://sadio-exchange-miners.sadiomonro.workers.dev",
+    "intents": [
+      "CRYPTO_YIELD_RATE_GENERAL"
+    ],
+    "yaml": "yamls/sadio-yield-rates.yaml"
+  },
+  {
+    "slug": "sadio-dex-liquidity",
+    "name": "Sadio DEX Liquidity Depth",
+    "base_url": "https://sadio-exchange-miners.sadiomonro.workers.dev",
+    "intents": [
+      "LIQUIDITY_DEPTH_VERIFY_GENERAL"
+    ],
+    "yaml": "yamls/sadio-dex-liquidity.yaml"
+  },
+  {
+    "slug": "sadio-beacon-validator",
+    "name": "Sadio Ethereum Beacon Validator",
+    "base_url": "https://sadio-exchange-miners.sadiomonro.workers.dev",
+    "intents": [
+      "VALIDATOR_PERFORMANCE_VERIFY_GENERAL"
+    ],
+    "yaml": "yamls/sadio-beacon-validator.yaml"
+  },
+  {
+    "slug": "sadio-mempool-mining",
+    "name": "Sadio Bitcoin Mining Hashprice",
+    "base_url": "https://sadio-exchange-miners.sadiomonro.workers.dev",
+    "intents": [
+      "MINING_HASHPRICE_VERIFY_GENERAL"
+    ],
+    "yaml": "yamls/sadio-mempool-mining.yaml"
+  },
+  {
+    "slug": "sadio-blockstream-bitcoin",
+    "name": "Sadio Blockstream Bitcoin",
+    "base_url": "https://sadio-exchange-miners.sadiomonro.workers.dev",
+    "intents": [
+      "WALLET_BALANCE_CHECK_GENERAL",
+      "ONCHAIN_TX_LOOKUP_GENERAL"
+    ],
+    "yaml": "yamls/sadio-blockstream-bitcoin.yaml"
+  },
+  {
+    "slug": "sadio-europepmc-academic",
+    "name": "Sadio Europe PMC Academic Search",
+    "base_url": "https://sadio-research-miners.sadiomonro.workers.dev",
+    "intents": [
+      "ACADEMIC_SEARCH_GENERAL"
+    ],
+    "yaml": "yamls/sadio-europepmc-academic.yaml"
+  },
+  {
+    "slug": "sadio-datacite-research",
+    "name": "Sadio DataCite Research Search",
+    "base_url": "https://sadio-research-miners.sadiomonro.workers.dev",
+    "intents": [
+      "RESEARCH_QUERY_GENERAL"
+    ],
+    "yaml": "yamls/sadio-datacite-research.yaml"
+  },
+  {
+    "slug": "sadio-openlibrary-research",
+    "name": "Sadio Open Library Book Research",
+    "base_url": "https://sadio-research-miners.sadiomonro.workers.dev",
+    "intents": [
+      "RESEARCH_QUERY_GENERAL"
+    ],
+    "yaml": "yamls/sadio-openlibrary-research.yaml"
+  },
+  {
+    "slug": "sadio-wikipedia-search",
+    "name": "Sadio Wikipedia Search and Summary",
+    "base_url": "https://sadio-research-miners.sadiomonro.workers.dev",
+    "intents": [
+      "WEB_SEARCH_GENERAL",
+      "QUESTION_ANSWERING_GENERAL"
+    ],
+    "yaml": "yamls/sadio-wikipedia-search.yaml"
+  },
+  {
+    "slug": "sadio-world-news-rss",
+    "name": "Sadio World News Headlines",
+    "base_url": "https://sadio-research-miners.sadiomonro.workers.dev",
+    "intents": [
+      "NEWS_SEARCH_GENERAL",
+      "NEWS_HEADLINES_GENERAL"
+    ],
+    "yaml": "yamls/sadio-world-news-rss.yaml"
+  },
+  {
+    "slug": "sadio-gbif-species",
+    "name": "Sadio GBIF Species Taxonomy",
+    "base_url": "https://sadio-research-miners.sadiomonro.workers.dev",
+    "intents": [
+      "RESEARCH_QUERY_GENERAL"
+    ],
+    "yaml": "yamls/sadio-gbif-species.yaml"
+  },
+  {
+    "slug": "sadio-fda-drug-label",
+    "name": "Sadio openFDA Drug Labels",
+    "base_url": "https://sadio-research-miners.sadiomonro.workers.dev",
+    "intents": [
+      "RESEARCH_QUERY_GENERAL"
+    ],
+    "yaml": "yamls/sadio-fda-drug-label.yaml"
+  },
+  {
+    "slug": "sadio-clinical-trials",
+    "name": "Sadio ClinicalTrials.gov Search",
+    "base_url": "https://sadio-research-miners.sadiomonro.workers.dev",
+    "intents": [
+      "ACADEMIC_SEARCH_GENERAL"
+    ],
+    "yaml": "yamls/sadio-clinical-trials.yaml"
+  },
+  {
+    "slug": "sadio-eonet-events",
+    "name": "Sadio NASA EONET Natural Events",
+    "base_url": "https://sadio-research-miners.sadiomonro.workers.dev",
+    "intents": [
+      "STORM_ALERT_GENERAL"
+    ],
+    "yaml": "yamls/sadio-eonet-events.yaml"
+  },
+  {
+    "slug": "sadio-iss-telemetry",
+    "name": "Sadio ISS Telemetry",
+    "base_url": "https://sadio-research-miners.sadiomonro.workers.dev",
+    "intents": [
+      "SENSOR_TELEMETRY_VERIFY_GENERAL"
+    ],
+    "yaml": "yamls/sadio-iss-telemetry.yaml"
+  },
+  {
+    "slug": "sadio-cve-triage",
+    "name": "Sadio CVE Triage NVD plus EPSS",
+    "base_url": "https://sadio-security-miners.sadiomonro.workers.dev",
+    "intents": [
+      "CVE_LOOKUP_CVSS",
+      "VULNERABILITY_TRIAGE_GENERAL"
+    ],
+    "yaml": "yamls/sadio-cve-triage.yaml"
+  },
+  {
+    "slug": "sadio-internetdb-threat",
+    "name": "Sadio Shodan InternetDB Threat",
+    "base_url": "https://sadio-security-miners.sadiomonro.workers.dev",
+    "intents": [
+      "THREAT_IP_REPUTATION_GENERAL",
+      "PORT_SCAN_AUDIT_GENERAL"
+    ],
+    "yaml": "yamls/sadio-internetdb-threat.yaml"
+  },
+  {
+    "slug": "sadio-osv-package-security",
+    "name": "Sadio OSV Package Security Review",
+    "base_url": "https://sadio-security-miners.sadiomonro.workers.dev",
+    "intents": [
+      "SECURITY_REVIEW_GENERAL"
+    ],
+    "yaml": "yamls/sadio-osv-package-security.yaml"
+  },
+  {
+    "slug": "sadio-email-security-dns",
+    "name": "Sadio Email Security DNS",
+    "base_url": "https://sadio-security-miners.sadiomonro.workers.dev",
+    "intents": [
+      "EMAIL_SECURITY_GENERAL",
+      "DNS_RECORD_LOOKUP_GENERAL"
+    ],
+    "yaml": "yamls/sadio-email-security-dns.yaml"
+  },
+  {
+    "slug": "sadio-ssl-cert-check",
+    "name": "Sadio TLS Certificate Check",
+    "base_url": "https://sadio-security-miners.sadiomonro.workers.dev",
+    "intents": [
+      "SSL_VERIFICATION_CERT"
+    ],
+    "yaml": "yamls/sadio-ssl-cert-check.yaml"
+  },
+  {
+    "slug": "sadio-openai-status",
+    "name": "Sadio OpenAI API Health",
+    "base_url": "https://sadio-security-miners.sadiomonro.workers.dev",
+    "intents": [
+      "API_HEALTH_CHECK_GENERAL",
+      "SERVER_UPTIME_MONITOR_GENERAL"
+    ],
+    "yaml": "yamls/sadio-openai-status.yaml"
+  },
+  {
+    "slug": "sadio-ip-geolocation",
+    "name": "Sadio IP Geolocation",
+    "base_url": "https://sadio-security-miners.sadiomonro.workers.dev",
+    "intents": [
+      "IP_GEOLOCATION_GENERAL"
+    ],
+    "yaml": "yamls/sadio-ip-geolocation.yaml"
+  },
+  {
+    "slug": "sadio-grid-power-price",
+    "name": "Sadio European Grid Power Price",
+    "base_url": "https://sadio-security-miners.sadiomonro.workers.dev",
+    "intents": [
+      "GRID_POWER_PRICE_GENERAL"
+    ],
+    "yaml": "yamls/sadio-grid-power-price.yaml"
+  },
+  {
+    "slug": "sadio-grammar-check",
+    "name": "Sadio LanguageTool Grammar Check",
+    "base_url": "https://sadio-text-miners.sadiomonro.workers.dev",
+    "intents": [
+      "GRAMMAR_SPELL_CHECK_GENERAL"
+    ],
+    "yaml": "yamls/sadio-grammar-check.yaml"
+  },
+  {
+    "slug": "sadio-text-analytics",
+    "name": "Sadio Text Sentiment and Keywords",
+    "base_url": "https://sadio-text-miners.sadiomonro.workers.dev",
+    "intents": [
+      "SENTIMENT_ANALYSIS_GENERAL",
+      "KEYWORD_EXTRACTION_GENERAL"
+    ],
+    "yaml": "yamls/sadio-text-analytics.yaml"
+  },
+  {
+    "slug": "sadio-text-extract",
+    "name": "Sadio Text Summary and Entities",
+    "base_url": "https://sadio-text-miners.sadiomonro.workers.dev",
+    "intents": [
+      "TEXT_SUMMARIZATION_GENERAL",
+      "ENTITY_EXTRACTION_GENERAL"
+    ],
+    "yaml": "yamls/sadio-text-extract.yaml"
+  },
+  {
+    "slug": "sadio-mlb-scores",
+    "name": "Sadio MLB Scores",
+    "base_url": "https://sadio-text-miners.sadiomonro.workers.dev",
+    "intents": [
+      "SPORTS_SCORE_GENERAL",
+      "GAME_RESULT_GENERAL"
+    ],
+    "yaml": "yamls/sadio-mlb-scores.yaml"
+  },
+  {
+    "slug": "sadio-nhl-scores",
+    "name": "Sadio NHL Scores",
+    "base_url": "https://sadio-text-miners.sadiomonro.workers.dev",
+    "intents": [
+      "SPORTS_SCORE_GENERAL",
+      "GAME_RESULT_GENERAL"
+    ],
+    "yaml": "yamls/sadio-nhl-scores.yaml"
+  }
+]

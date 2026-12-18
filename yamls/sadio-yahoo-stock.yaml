@@ -1,0 +1,61 @@
+version: "1"
+kind: miner
+slug: sadio-yahoo-stock
+protocol: generic
+name: "Sadio Yahoo Finance Stock Price"
+description: "Live US equity price from Yahoo Finance chart API (no key). Answers current share price in USD for tickers such as AAPL, MSFT, GOOGL, AMZN, NVDA at chart.result[0].meta.regularMarketPrice."
+base_url: https://query2.finance.yahoo.com
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://finance.yahoo.com
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /chart
+    external_path: /v8/finance/chart/{ticker}
+    method: GET
+    description: "Yahoo Finance chart quote. ticker is the US stock symbol, e.g. AAPL, MSFT, GOOGL, AMZN, NVDA. Send interval=1d and range=1d. Price is chart.result[0].meta.regularMarketPrice in USD."
+    intents: [STOCK_PRICE_US_EQUITY]
+    params:
+      query:
+        required:
+          - name: interval
+            type: string
+            intents: ["*"]
+            description: "Always 1d"
+          - name: range
+            type: string
+            intents: ["*"]
+            description: "Always 1d"
+      path:
+        required:
+          - name: ticker
+            type: string
+            intents: ["*"]
+            description: "US stock ticker, e.g. AAPL, MSFT, GOOGL, AMZN, NVDA"
+intent_mapping:
+  STOCK_PRICE_US_EQUITY:
+    endpoint: /chart
+    input:
+      ticker:
+        from: ticker
+        how: "Upper-case ticker, e.g. AAPL"
+      interval:
+        from: const
+        value: "1d"
+      range:
+        from: const
+        value: "1d"
+    output:
+      price_usd:
+        path: "chart.result.0.meta.regularMarketPrice"
+        how: "Regular market price in USD"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - STOCK_PRICE_US_EQUITY

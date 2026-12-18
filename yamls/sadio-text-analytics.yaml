@@ -1,0 +1,47 @@
+version: "1"
+kind: miner
+slug: sadio-text-analytics
+protocol: generic
+name: "Sadio Text Sentiment and Keywords"
+description: "Transparent in-miner text analytics computed in the Worker: lexicon sentiment scoring with hit evidence, and keyword extraction by term frequency with stopwords removed. No external model, fully reproducible."
+base_url: https://sadio-text-miners.sadiomonro.workers.dev
+auth:
+  type: none
+rate_limit_per_sec: 2
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
+  repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
+endpoints:
+  - path: /sentiment
+    external_path: /sentiment
+    method: GET
+    description: "Sentiment analysis. text is the text to score. Returns sentiment label, score -1..1, positive/negative hit evidence."
+    intents: [SENTIMENT_ANALYSIS_GENERAL]
+    params:
+      query:
+        required:
+          - name: text
+            type: string
+            intents: ["*"]
+            description: "Text to analyse for sentiment"
+  - path: /keywords
+    external_path: /keywords
+    method: GET
+    description: "Keyword extraction. text is the source text. Returns ranked keywords with counts."
+    intents: [KEYWORD_EXTRACTION_GENERAL]
+    params:
+      query:
+        required:
+          - name: text
+            type: string
+            intents: ["*"]
+            description: "Text to extract keywords from"
+semantics:
+  signal_mapping:
+    label_field: answer
+  supported_intents:
+    - SENTIMENT_ANALYSIS_GENERAL
+    - KEYWORD_EXTRACTION_GENERAL
