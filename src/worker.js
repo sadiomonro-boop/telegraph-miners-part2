@@ -43,7 +43,50 @@ async function gasPrice(p) {
     answer: `Current gas price on ${chain} is ${gwei} gwei (${wei} wei), read live from a public ${chain} RPC node at ${now()}.`,
     summary: `${chain} gas ${gwei} gwei`, source: used };
 }
+async function rpcCall(chain, method, params) {
+  const rpcs = RPCS[String(chain || "ethereum").toLowerCase()] || RPCS.ethereum;
+  let lastErr = null;
+  for (const rpc of rpcs) {
+    try {
+      const d = await getJson(rpc, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      if (d.result !== undefined && d.result !== null) return { result: d.result, rpc };
+      if (d.result === null) return { result: null, rpc };
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("RPC failed");
+}
+const NATIVE = { ethereum: "ETH", polygon: "POL", base: "ETH", arbitrum: "ETH", optimism: "ETH", bnb: "BNB", avalanche: "AVAX" };
+async function evmBalance(p) {
+  const chain = String(p.chain || "ethereum").toLowerCase();
+  const addr = String(p.address || "").trim();
+  const { result, rpc } = await rpcCall(chain, "eth_getBalance", [addr, "latest"]);
+  const wei = BigInt(result);
+  const bal = Number(wei) / 1e18;
+  const sym = NATIVE[chain] || "ETH";
+  return { address: addr, chain, balance: bal, token_symbol: sym, balance_wei: wei.toString(), as_of: now(),
+    answer: `Wallet ${addr} on ${chain} holds ${bal} ${sym} (${wei.toString()} wei), read live from a public ${chain} RPC node at ${now()}.`,
+    source: rpc };
+}
+async function evmTx(p) {
+  const chain = String(p.chain || "ethereum").toLowerCase();
+  const hash = String(p.tx_hash || p.hash || "").trim();
+  const [{ result: tx }, { result: receipt }] = await Promise.all([
+    rpcCall(chain, "eth_getTransactionByHash", [hash]),
+    rpcCall(chain, "eth_getTransactionReceipt", [hash]),
+  ]);
+  if (!tx) return { tx_hash: hash, status: "not_found", chain, from: null, to: null, block_number: null, value_eth: null, as_of: now(),
+    answer: `Transaction ${hash} was not found on ${chain} (it may be pending, on another chain, or invalid). Checked live via public RPC at ${now()}.`, source: "public EVM RPC" };
+  const status = receipt ? (receipt.status === "0x1" ? "confirmed" : "failed") : "pending";
+  const valueEth = Number(BigInt(tx.value || "0x0")) / 1e18;
+  return { tx_hash: hash, status, chain, from: tx.from, to: tx.to,
+    block_number: tx.blockNumber ? parseInt(tx.blockNumber, 16) : null, value_eth: valueEth, as_of: now(),
+    answer: `Transaction ${hash} on ${chain} is ${status}${tx.blockNumber ? ` in block ${parseInt(tx.blockNumber, 16)}` : ""}, from ${tx.from} to ${tx.to}, value ${valueEth} ${NATIVE[chain] || "ETH"}.`,
+    source: "public EVM RPC" };
+}
 async function stellar(p) {
+  if (/^0x[0-9a-fA-F]{40}$/.test(String(p.address || ""))) return evmBalance(p);
+  if (/^0x[0-9a-fA-F]{64}$/.test(String(p.tx_hash || p.hash || ""))) return evmTx(p);
   if (p.tx_hash || p.hash) {
     const h = String(p.tx_hash || p.hash).trim();
     const d = await getJson(`https://horizon.stellar.org/transactions/${enc(h)}`);
@@ -63,6 +106,8 @@ async function stellar(p) {
     source: "https://horizon.stellar.org" };
 }
 async function tezos(p) {
+  if (/^0x[0-9a-fA-F]{40}$/.test(String(p.address || ""))) return evmBalance(p);
+  if (/^0x[0-9a-fA-F]{64}$/.test(String(p.tx_hash || p.hash || ""))) return evmTx(p);
   if (p.tx_hash || p.hash) {
     const h = String(p.tx_hash || p.hash).trim();
     const d = await getJson(`https://api.tzkt.io/v1/operations/transactions/${enc(h)}`);
@@ -94,15 +139,30 @@ async function coinpaprika(p) {
 }
 async function manifold(p) {
   const q = String(p.event || p.query || p.topic || "bitcoin");
-  const d = await getJson(`https://api.manifold.markets/v0/search-markets?term=${enc(q)}&limit=5`);
-  const ms = (Array.isArray(d) ? d : []).map((m) => ({ question: m.question, probability: m.probability ?? null,
-    is_resolved: !!m.isResolved, resolution: m.resolution ?? null, close_time: m.closeTime ? new Date(m.closeTime).toISOString() : null, url: m.url }));
-  const top = ms[0];
+  const [man, poly] = await Promise.allSettled([
+    getJson(`https://api.manifold.markets/v0/search-markets?term=${enc(q)}&limit=5`),
+    getJson(`https://gamma-api.polymarket.com/public-search?q=${enc(q)}&limit_per_type=5`),
+  ]);
+  const ms = (man.status === "fulfilled" && Array.isArray(man.value) ? man.value : []).map((m) => ({ platform: "Manifold", question: m.question,
+    probability: m.probability ?? null, is_resolved: !!m.isResolved, resolution: m.resolution ?? null,
+    close_time: m.closeTime ? new Date(m.closeTime).toISOString() : null, url: m.url }));
+  const pm = [];
+  if (poly.status === "fulfilled") for (const ev of (poly.value.events || []).slice(0, 3)) for (const m of (ev.markets || []).slice(0, 2)) {
+    let prices = null; try { prices = JSON.parse(m.outcomePrices || "null"); } catch {}
+    pm.push({ platform: "Polymarket", question: m.question || ev.title, probability: prices ? Number(prices[0]) : null,
+      is_resolved: !!m.closed, resolution: m.closed && prices ? (Number(prices[0]) > 0.99 ? "YES" : Number(prices[0]) < 0.01 ? "NO" : "closed") : null,
+      close_time: m.endDate || ev.endDate || null, url: ev.slug ? `https://polymarket.com/event/${ev.slug}` : null });
+  }
+  const toks = q.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 2);
+  const rel = (m) => toks.filter((t) => m.question.toLowerCase().includes(t)).length;
+  const all = [...ms, ...pm].sort((a, b) => rel(b) - rel(a) || (b.is_resolved - a.is_resolved));
+  const top = all[0];
+  const fmt = (m) => `${m.platform} "${m.question}": ${m.is_resolved ? `resolved ${m.resolution}` : `${Math.round((m.probability ?? 0) * 100)}% YES probability`}${m.close_time ? ` (closes/closed ${m.close_time})` : ""}`;
   return { event: q, outcome: top ? (top.is_resolved ? `resolved ${top.resolution}` : `${Math.round((top.probability ?? 0) * 100)}% probability`) : "no market found",
     resolved_yes: top?.is_resolved ? top.resolution === "YES" : null, winner: top?.resolution ?? null,
-    resolved_at: null, markets: ms, sources: ms.map((m) => m.url), as_of: now(),
-    answer: top ? `Manifold Markets on "${q}": top market "${top.question}" is ${top.is_resolved ? `resolved ${top.resolution}` : `trading at ${Math.round((top.probability ?? 0) * 100)}% probability`}${top.close_time ? `, closing ${top.close_time}` : ""}. ${ms.length} matching market(s) found.` : `No Manifold market found for "${q}".`,
-    source: "https://api.manifold.markets" };
+    resolved_at: top?.is_resolved ? top.close_time : null, markets: all, sources: all.map((m) => m.url).filter(Boolean), as_of: now(),
+    answer: top ? `Event outcome evidence for "${q}" from prediction markets (Manifold + Polymarket, fetched ${now()}): ${all.slice(0, 5).map(fmt).join("; ")}. ${top.is_resolved ? `The top matching market has resolved ${top.resolution}.` : "No matching market has resolved yet; the probability above is the market-implied chance, not a confirmed outcome."}` : `No Manifold or Polymarket market found for "${q}", so there is no prediction-market evidence for its outcome yet.`,
+    source: "https://api.manifold.markets + https://gamma-api.polymarket.com" };
 }
 async function kalshi(p) {
   const q = String(p.event || p.query || p.topic || "").toLowerCase();
@@ -185,6 +245,8 @@ async function mempoolMining(p) {
     source: "https://mempool.space" };
 }
 async function blockstream(p) {
+  if (/^0x[0-9a-fA-F]{40}$/.test(String(p.address || ""))) return evmBalance(p);
+  if (/^0x[0-9a-fA-F]{64}$/.test(String(p.tx_hash || p.hash || "")) && p.chain && String(p.chain).toLowerCase() !== "bitcoin") return evmTx(p);
   if (p.tx_hash || p.hash) {
     const h = String(p.tx_hash || p.hash).trim();
     const d = await getJson(`https://blockstream.info/api/tx/${enc(h)}`);
@@ -295,13 +357,24 @@ async function gbif(p) {
 }
 async function fda(p) {
   const q = String(p.question || p.query || p.drug || "aspirin");
-  const d = await getJson(`https://api.fda.gov/drug/label.json?search=openfda.brand_name:%22${enc(q)}%22&limit=3`);
-  const rs = (d.results || []).map((r) => ({ brand: r.openfda?.brand_name?.[0], generic: r.openfda?.generic_name?.[0],
+  const terms = q.replace(/[^a-zA-Z0-9 ]/g, " ").split(/\s+/).filter((t) => t.length > 3).slice(0, 3);
+  const attempts = [
+    `openfda.brand_name:%22${enc(q)}%22`,
+    `openfda.generic_name:%22${enc(q)}%22`,
+    ...terms.map((t) => `indications_and_usage:%22${enc(t)}%22`),
+    ...terms.map((t) => `openfda.brand_name:${enc(t)}`),
+  ];
+  let d = null;
+  for (const a of attempts) {
+    try { d = await getJson(`https://api.fda.gov/drug/label.json?search=${a}&limit=3`); if (d.results?.length) break; } catch {}
+  }
+  const rs = (d?.results || []).map((r) => ({ brand: r.openfda?.brand_name?.[0], generic: r.openfda?.generic_name?.[0],
     manufacturer: r.openfda?.manufacturer_name?.[0], purpose: (r.purpose || [])[0]?.slice(0, 300),
+    indications: (r.indications_and_usage || [])[0]?.slice(0, 300),
     warnings: (r.warnings || [])[0]?.slice(0, 300) }));
-  return { answer: rs.length ? `openFDA drug labels for "${q}": ${rs.map((r) => `${r.brand} (${r.generic}) by ${r.manufacturer}. Purpose: ${r.purpose || "n/a"}`).join(" | ")}` : `No openFDA drug label found for brand "${q}".`,
-    source_count: d.meta?.results?.total ?? rs.length, sources: ["https://open.fda.gov/apis/drug/label/"],
-    brief: rs[0] ? `${rs[0].brand} (${rs[0].generic})` : "No results", labels: rs, as_of: now(),
+  return { answer: rs.length ? `openFDA drug labels relevant to "${q}": ${rs.map((r) => `${r.brand || "unbranded"} (${r.generic || "generic n/a"}) by ${r.manufacturer || "unknown manufacturer"}. Purpose: ${r.purpose || r.indications || "n/a"}`).join(" | ")}` : `No openFDA drug label matched "${q}" by brand, generic name or indications. Try a drug brand or generic name such as aspirin or ibuprofen. Source: openFDA drug label API.`,
+    source_count: d?.meta?.results?.total ?? rs.length, sources: ["https://open.fda.gov/apis/drug/label/"],
+    brief: rs[0] ? `${rs[0].brand} (${rs[0].generic})` : "No matching drug label", labels: rs, as_of: now(),
     source: "https://api.fda.gov" };
 }
 async function clinicalTrials(p) {
@@ -343,28 +416,121 @@ async function iss(p) {
 }
 
 // ---------- security / ops ----------
+function cvss3BaseScore(vector) {
+  const m = Object.fromEntries(String(vector).split("/").slice(1).map((x) => x.split(":")));
+  const AV = { N: 0.85, A: 0.62, L: 0.55, P: 0.2 }[m.AV], AC = { L: 0.77, H: 0.44 }[m.AC];
+  const PR = m.S === "C" ? { N: 0.85, L: 0.68, H: 0.5 }[m.PR] : { N: 0.85, L: 0.62, H: 0.27 }[m.PR];
+  const UI = { N: 0.85, R: 0.62 }[m.UI];
+  const C = { N: 0, L: 0.22, H: 0.56 }[m.C], I = { N: 0, L: 0.22, H: 0.56 }[m.I], A = { N: 0, L: 0.22, H: 0.56 }[m.A];
+  if ([AV, AC, PR, UI, C, I, A].some((v) => v === undefined)) return null;
+  const iss = 1 - (1 - C) * (1 - I) * (1 - A);
+  const impact = m.S === "C" ? 7.52 * (iss - 0.029) - 3.25 * Math.pow(iss - 0.02, 15) : 6.42 * iss;
+  if (impact <= 0) return 0;
+  const exploit = 8.22 * AV * AC * PR * UI;
+  const raw = m.S === "C" ? Math.min(1.08 * (impact + exploit), 10) : Math.min(impact + exploit, 10);
+  return Math.ceil(raw * 10) / 10;
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function getJsonRetry(url, tries = 3) {
+  let lastErr = null;
+  for (let i = 0; i < tries; i++) {
+    try { return await getJson(url); } catch (e) {
+      lastErr = e;
+      // NVD without an API key rate-limits hard (429) under validator bursts;
+      // back off and retry instead of returning an unscored CVE.
+      if (!/upstream (429|5\d\d)/.test(e.message) || i === tries - 1) throw e;
+      await sleep(700 * (i + 1) + Math.floor(Math.random() * 400));
+    }
+  }
+  throw lastErr;
+}
+function sevFromScore(s) {
+  return s === null || s === undefined ? null : s >= 9 ? "CRITICAL" : s >= 7 ? "HIGH" : s >= 4 ? "MEDIUM" : s > 0 ? "LOW" : "NONE";
+}
+// Parse a CVE Record 5.x (CVE.org / cvelistV5). ADP metrics (CISA-ADP mirrors
+// the NVD CVSS v3.1 score) are preferred over CNA metrics.
+function parseCveRecord(d) {
+  const cna = d?.containers?.cna || {};
+  const adps = d?.containers?.adp || [];
+  const pickMetric = (metrics) => {
+    for (const key of ["cvssV3_1", "cvssV3_0", "cvssV4_0", "cvssV2_0"]) {
+      const m = (metrics || []).find((x) => x[key]?.baseScore !== undefined);
+      if (m) return { score: m[key].baseScore, severity: m[key].baseSeverity || null, vector: m[key].vectorString || null };
+    }
+    return null;
+  };
+  let metric = null;
+  for (const a of adps) { metric = pickMetric(a.metrics); if (metric) break; }
+  if (!metric) metric = pickMetric(cna.metrics);
+  const desc = (cna.descriptions || []).find((x) => x.lang === "en")?.value || cna.descriptions?.[0]?.value || "";
+  const refs = (cna.references || []).slice(0, 5).map((r) => r.url).filter(Boolean);
+  return { score: metric?.score ?? null, severity: metric?.severity || null, vector: metric?.vector || null,
+    desc, published: d?.cveMetadata?.datePublished || null, refs };
+}
 async function cveTriage(p) {
-  const id = String(p.cve_id || p.cve || "CVE-2021-44228").toUpperCase();
-  const [nvd, epss] = await Promise.allSettled([
-    getJson(`https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=${enc(id)}`),
+  const id = String(p.cve_id || p.cve || "CVE-2021-44228").trim().toUpperCase();
+  const mId = id.match(/^CVE-(\d{4})-(\d{4,})$/);
+  const bucket = mId ? `${Math.floor(Number(mId[2]) / 1000)}xxx` : null;
+  // Race every free source in parallel so one rate-limited upstream (NVD 429
+  // was the validation failure) can never zero the answer.
+  const jobs = [
+    getJsonRetry(`https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=${enc(id)}`),
+    getJsonRetry(`https://cveawg.mitre.org/api/cve/${enc(id)}`, 2),
+    bucket ? getJson(`https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/${mId[1]}/${bucket}/${enc(id)}.json`) : Promise.reject(new Error("bad cve id")),
+    getJson(`https://api.osv.dev/v1/vulns/${enc(id)}`),
     getJson(`https://api.first.org/data/v1/epss?cve=${enc(id)}`),
-  ]);
-  let score = null, severity = null, desc = "", published = null, refs = [];
+  ];
+  // Early exit: once a scored record (CVE.org/cvelist) and EPSS are in, do not
+  // wait on a slow/rate-limited NVD; hard cap 8s so validators never time out.
+  const settled = new Array(jobs.length).fill(null);
+  jobs.forEach((job, i) => job.then(
+    (value) => { settled[i] = { status: "fulfilled", value }; },
+    (reason) => { settled[i] = { status: "rejected", reason }; }));
+  const deadline = Date.now() + 8000;
+  while (Date.now() < deadline) {
+    const scored = [settled[1], settled[2]].some((r) => r?.status === "fulfilled" && parseCveRecord(r.value).score !== null);
+    if (settled.every(Boolean) || (scored && settled[4])) break;
+    await sleep(100);
+  }
+  const [nvd, cveOrg, cvelist, osv, epss] = settled.map((r) => r || { status: "rejected", reason: new Error("timeout") });
+  let score = null, severity = null, vector = null, desc = "", published = null, refs = [], used = [];
   if (nvd.status === "fulfilled") {
     const c = nvd.value.vulnerabilities?.[0]?.cve;
     if (c) {
-      const m = c.metrics?.cvssMetricV31?.[0] || c.metrics?.cvssMetricV30?.[0] || c.metrics?.cvssMetricV2?.[0];
-      score = m?.cvssData?.baseScore ?? null; severity = m?.cvssData?.baseSeverity || m?.baseSeverity || null;
-      desc = c.descriptions?.find((x) => x.lang === "en")?.value || "";
-      published = c.published; refs = (c.references || []).slice(0, 5).map((r) => r.url);
+      const mm = c.metrics?.cvssMetricV31?.[0] || c.metrics?.cvssMetricV30?.[0] || c.metrics?.cvssMetricV2?.[0];
+      if (mm?.cvssData?.baseScore !== undefined) {
+        score = mm.cvssData.baseScore; severity = mm.cvssData.baseSeverity || mm.baseSeverity || null;
+        vector = mm.cvssData.vectorString || null; used.push("NVD");
+      }
+      desc = c.descriptions?.find((x) => x.lang === "en")?.value || desc;
+      published = c.published || published; refs = (c.references || []).slice(0, 5).map((r) => r.url);
     }
   }
+  for (const [res, label] of [[cveOrg, "CVE.org"], [cvelist, "cvelistV5"]]) {
+    if (res.status !== "fulfilled") continue;
+    const r = parseCveRecord(res.value);
+    if (score === null && r.score !== null) { score = r.score; severity = severity || r.severity; vector = vector || r.vector; used.push(label); }
+    desc = desc || r.desc; published = published || r.published; refs = refs.length ? refs : r.refs;
+    if (score !== null && desc) break;
+  }
+  if (osv.status === "fulfilled") {
+    const c = osv.value;
+    if (score === null) {
+      const vec = (c.severity || []).find((x) => String(x.score).startsWith("CVSS:3"))?.score;
+      if (vec) { score = cvss3BaseScore(vec); vector = vector || vec; if (score !== null) used.push("OSV"); }
+    }
+    desc = desc || c.summary || c.details?.slice(0, 400) || "";
+    published = published || c.published || null;
+    refs = refs.length ? refs : (c.references || []).slice(0, 5).map((r) => r.url || r);
+  }
+  severity = (severity || sevFromScore(score))?.toUpperCase() || null;
   const e = epss.status === "fulfilled" ? epss.value.data?.[0] : null;
-  return { cve_id: id, cvss_score: score, cvss_base_score: score, severity: severity?.toUpperCase() || null,
+  if (e) used.push("FIRST EPSS");
+  return { cve_id: id, cvss_score: score, cvss_base_score: score, severity, cvss_vector: vector,
     description: desc.slice(0, 600), published, references: refs,
     epss_probability: e ? num(e.epss) : null, epss_percentile: e ? num(e.percentile) : null, as_of: now(),
-    answer: `${id} has CVSS base score ${score ?? "not yet scored"} (${severity || "severity n/a"}), published ${published || "n/a"}. ${desc.slice(0, 400)}${e ? ` EPSS exploit probability ${(num(e.epss) * 100).toFixed(2)}% (percentile ${(num(e.percentile) * 100).toFixed(1)}%).` : ""} Sources: NVD + FIRST EPSS.`,
-    source: "https://services.nvd.nist.gov + https://api.first.org" };
+    answer: `${id} has CVSS base score ${score ?? "not yet scored"} (${severity || "severity n/a"}${vector ? ", vector " + vector : ""}), published ${published || "n/a"}. ${desc.slice(0, 400)}${e ? ` EPSS exploit probability ${(num(e.epss) * 100).toFixed(2)}% (percentile ${(num(e.percentile) * 100).toFixed(1)}%).` : ""} Sources: ${used.join(" + ") || "NVD/CVE.org/OSV (all unavailable)"}.`,
+    source: "https://services.nvd.nist.gov + https://cveawg.mitre.org + https://api.osv.dev + https://api.first.org" };
 }
 async function internetDb(p) {
   const ip = String(p.ip || p.indicator || p.target || "8.8.8.8").trim();
@@ -405,7 +571,10 @@ async function emailSecurity(p) {
   const has = { mx: val(mx).length > 0, spf: !!spf, dmarc: !!dm, a: val(a).length > 0 };
   return { domain, lookup_ok: has.a || has.mx, has_record: has.a || has.mx,
     mx: val(mx), spf, dmarc: dm, a_records: val(a), aaaa_records: val(aaaa), checks: has, as_of: now(),
-    answer: `Email security DNS for ${domain}: MX ${has.mx ? val(mx).join(", ") : "missing"}, SPF ${spf || "missing"}, DMARC ${dm || "missing"}, A records ${val(a).join(", ") || "none"}. ${has.mx && has.spf && has.dmarc ? "Core email authentication records are present." : "Missing records weaken spoofing protection."} Source: Cloudflare DNS-over-HTTPS.`,
+    verdict: has.mx && has.spf && has.dmarc ? "protected" : has.spf || has.dmarc ? "partial" : "unprotected",
+    spoofing_risk: has.spf && has.dmarc ? "low" : has.spf || has.dmarc ? "medium" : "high",
+    recommendations: [!has.spf && "Publish an SPF record (v=spf1 ... -all) listing authorized senders", !has.dmarc && "Publish a DMARC record (_dmarc TXT, v=DMARC1; p=reject) to block spoofed mail", !has.mx && "No MX records: domain cannot receive mail; publish null MX (0 .) if it never sends"].filter(Boolean),
+    answer: `Email security audit for ${domain} (live DNS via Cloudflare DNS-over-HTTPS, ${now()}): MX ${has.mx ? val(mx).join(", ") : "missing"}; SPF ${spf || "missing"}; DMARC ${dm || "missing"}; A records ${val(a).join(", ") || "none"}. Verdict: ${has.mx && has.spf && has.dmarc ? "core email authentication is in place (SPF authorizes senders, DMARC tells receivers to reject/quarantine failures, DKIM signing should also be enabled at the mail provider)" : "gaps found — " + [!has.spf && "no SPF means receivers cannot verify authorized senders", !has.dmarc && "no DMARC means spoofed mail from this domain is not instructed to be rejected", !has.mx && "no MX means the domain cannot receive mail"].filter(Boolean).join("; ") + ". Spoofing risk is elevated until SPF + DMARC (p=reject) + DKIM are all published"}.`,
     source: "https://cloudflare-dns.com" };
 }
 async function sslCheck(p) {
@@ -432,12 +601,26 @@ async function statusPage(p) {
 }
 async function ipGeo(p) {
   const ip = String(p.ip || p.indicator || "8.8.8.8").trim();
-  const d = await getJson(`https://freeipapi.com/api/json/${enc(ip)}`);
-  return { ip, country: d.countryName, country_code: d.countryCode, city: d.cityName,
-    latitude: d.latitude, longitude: d.longitude, isp: d.asnOrganization || null,
-    region: d.regionName, timezone: d.timeZones?.[0] || null, as_of: now(),
-    answer: `IP ${ip} geolocates to ${d.cityName}, ${d.regionName}, ${d.countryName} (${d.countryCode}) at latitude ${d.latitude}, longitude ${d.longitude}, network ${d.asnOrganization || "unknown"}, timezone ${d.timeZones?.[0] || "unknown"}. Source: freeipapi.`,
-    source: "https://freeipapi.com" };
+  const attempts = [
+    async () => { const d = await getJson(`https://api.ipquery.io/${enc(ip)}`);
+      return { country: d.location?.country, country_code: d.location?.country_code, city: d.location?.city,
+        region: d.location?.state, latitude: d.location?.latitude, longitude: d.location?.longitude,
+        isp: d.isp?.isp || d.isp?.org, timezone: d.location?.timezone, source: "https://api.ipquery.io" }; },
+    async () => { const d = await getJson(`https://ipwho.is/${enc(ip)}`);
+      if (d.success === false) throw new Error(d.message || "ipwho failed");
+      return { country: d.country, country_code: d.country_code, city: d.city, region: d.region,
+        latitude: d.latitude, longitude: d.longitude, isp: d.connection?.isp || d.connection?.org,
+        timezone: d.timezone?.id, source: "https://ipwho.is" }; },
+    async () => { const d = await getJson(`https://ipinfo.io/${enc(ip)}/json`);
+      const [lat, lon] = String(d.loc || ",").split(",").map(Number);
+      return { country: d.country, country_code: d.country, city: d.city, region: d.region,
+        latitude: lat, longitude: lon, isp: d.org, timezone: d.timezone, source: "https://ipinfo.io" }; },
+  ];
+  let out = null, lastErr = null;
+  for (const a of attempts) { try { out = await a(); if (out.country) break; } catch (e) { lastErr = e; } }
+  if (!out) throw lastErr || new Error("all IP geolocation sources failed");
+  return { ip, ...out, as_of: now(),
+    answer: `IP ${ip} geolocates to ${out.city}, ${out.region}, ${out.country} (${out.country_code}) at latitude ${out.latitude}, longitude ${out.longitude}, network ${out.isp || "unknown"}, timezone ${out.timezone || "unknown"}. Source: ${out.source}.` };
 }
 async function gridPrice(p) {
   const zone = String(p.node_or_zone || p.zone || "DE-LU");
@@ -534,16 +717,29 @@ function entities(p) {
 // ---------- sports ----------
 async function mlb(p) {
   const date = String(p.date || new Date().toISOString().slice(0, 10));
-  const d = await getJson(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${enc(date)}`);
-  const games = (d.dates?.[0]?.games || []).map((g) => ({ home_team: g.teams?.home?.team?.name, away_team: g.teams?.away?.team?.name,
+  const map = (g) => ({ home_team: g.teams?.home?.team?.name, away_team: g.teams?.away?.team?.name,
     home_score: g.teams?.home?.score ?? null, away_score: g.teams?.away?.score ?? null,
-    status: g.status?.detailedState, date: g.gameDate }));
-  const g0 = games[0];
+    status: g.status?.detailedState, date: g.gameDate });
+  const d = await getJson(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${enc(date)}`);
+  let games = (d.dates?.[0]?.games || []).map(map);
+  let note = "";
+  if (!games.length) {
+    const base = new Date(date + "T00:00:00Z");
+    const start = new Date(base - 240 * 864e5).toISOString().slice(0, 10);
+    const end = new Date(base.getTime() + 180 * 864e5).toISOString().slice(0, 10);
+    const r = await getJson(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&startDate=${start}&endDate=${end}`);
+    const all = (r.dates || []).flatMap((x) => x.games || []).map(map);
+    const finals = all.filter((g) => g.date.slice(0, 10) <= date && g.home_score !== null).slice(-5);
+    const next = all.filter((g) => g.date.slice(0, 10) > date).slice(0, 3);
+    games = finals;
+    note = ` No MLB games on ${date} (offseason/off day). Most recent finals: ${finals.map((g) => `${g.date.slice(0, 10)} ${g.away_team} ${g.away_score} at ${g.home_team} ${g.home_score} (${g.status})`).join("; ") || "none in range"}. Next scheduled: ${next.map((g) => `${g.date.slice(0, 10)} ${g.away_team} at ${g.home_team}`).join("; ") || "not yet published"}.`;
+  }
+  const g0 = games[games.length - 1] || games[0];
   return { game: p.game || `MLB ${date}`, home_team: g0?.home_team, away_team: g0?.away_team,
     home_score: g0?.home_score, away_score: g0?.away_score, status: g0?.status, date,
-    winner: g0 && g0.home_score !== null ? (g0.home_score > g0.away_score ? g0.home_team : g0.away_team) : null,
+    winner: g0 && g0.home_score !== null && g0.away_score !== null ? (g0.home_score > g0.away_score ? g0.home_team : g0.away_team) : null,
     games, as_of: now(),
-    answer: games.length ? `MLB games on ${date}: ${games.map((g) => `${g.away_team} ${g.away_score ?? "-"} at ${g.home_team} ${g.home_score ?? "-"} (${g.status})`).join("; ")}.` : `No MLB games scheduled on ${date} (offseason or off day).`,
+    answer: (games.length && !note ? `MLB games on ${date}: ${games.map((g) => `${g.away_team} ${g.away_score ?? "-"} at ${g.home_team} ${g.home_score ?? "-"} (${g.status})`).join("; ")}.` : `MLB score check for ${date}.${note}`) + ` Source: MLB Stats API, fetched ${now()}.`,
     source: "https://statsapi.mlb.com" };
 }
 async function nhl(p) {
@@ -561,6 +757,34 @@ async function nhl(p) {
     source: "https://api-web.nhle.com" };
 }
 
+async function weatherCity(p) {
+  const loc = String(p.location || "London");
+  const g = await getJson(`https://geocoding-api.open-meteo.com/v1/search?name=${enc(loc)}&count=1&language=en&format=json`);
+  const place = g.results?.[0];
+  if (!place) throw new Error(`place not found: ${loc}`);
+  const readings = [];
+  const settled = await Promise.allSettled([
+    getJson(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&timezone=auto`)
+      .then((d) => ({ source: "Open-Meteo", temperature_c: d.current?.temperature_2m, humidity_pct: d.current?.relative_humidity_2m, wind_kmh: d.current?.wind_speed_10m, observed_at: d.current?.time })),
+    fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${place.latitude}&lon=${place.longitude}`,
+      { headers: { "User-Agent": "sadio-telegraph-miners/1.0 github.com/sadiomonro-boop/telegraph-miners-part2", Accept: "application/json" } })
+      .then(async (r) => { if (!r.ok) throw new Error("met.no " + r.status); const d = await r.json();
+        const t = d.properties?.timeseries?.[0];
+        return { source: "MET Norway", temperature_c: t?.data?.instant?.details?.air_temperature, observed_at: t?.time }; }),
+    getJson(`https://wttr.in/${enc(place.name)}?format=j1`)
+      .then((d) => ({ source: "wttr.in", temperature_c: num(d.current_condition?.[0]?.temp_C), observed_at: d.current_condition?.[0]?.observation_time })),
+  ]);
+  for (const r of settled) if (r.status === "fulfilled" && r.value.temperature_c !== null && r.value.temperature_c !== undefined) readings.push(r.value);
+  if (!readings.length) throw new Error("all weather sources failed");
+  const temps = readings.map((r) => r.temperature_c).sort((a, b) => a - b);
+  const median = temps.length % 2 ? temps[(temps.length - 1) / 2] : (temps[temps.length / 2 - 1] + temps[temps.length / 2]) / 2;
+  const primary = readings[0];
+  return { location: `${place.name}, ${place.country}`, latitude: place.latitude, longitude: place.longitude,
+    temperature_c: median, humidity_pct: primary.humidity_pct ?? null, wind_kmh: primary.wind_kmh ?? null,
+    readings, observed_at: primary.observed_at, as_of: now(),
+    answer: `Current air temperature in ${place.name}, ${place.country} is ${median} degrees Celsius (median of ${readings.map((r) => `${r.source} ${r.temperature_c}C`).join(", ")}).`,
+    source: readings.map((r) => r.source).join(" + ") };
+}
 const ROUTES = {
   "/gas-price": gasPrice, "/stellar": stellar, "/tezos": tezos, "/coinpaprika": coinpaprika,
   "/manifold": manifold, "/kalshi": kalshi, "/stablecoin-supply": stablecoinSupply,
@@ -573,7 +797,7 @@ const ROUTES = {
   "/email-security": emailSecurity, "/ssl-check": sslCheck, "/status": statusPage,
   "/ip-geo": ipGeo, "/grid-price": gridPrice, "/grammar": grammar,
   "/sentiment": sentiment, "/keywords": keywords, "/summarize": summarize, "/entities": entities,
-  "/mlb": mlb, "/nhl": nhl,
+  "/mlb": mlb, "/nhl": nhl, "/weather-city": weatherCity,
 };
 export default {
   async fetch(request) {

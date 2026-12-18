@@ -2,9 +2,9 @@ version: "1"
 kind: miner
 slug: sadio-wttr-weather
 protocol: generic
-name: "Sadio wttr.in Weather"
-description: "Current weather from wttr.in (no key). Answers current air temperature in Celsius for a city such as London, Karachi or Tokyo at current_condition[0].temp_C."
-base_url: https://wttr.in
+name: "Sadio Open-Meteo Weather"
+description: "Current weather via Open-Meteo geocoding plus forecast current conditions (no key), transformed in a Cloudflare Worker. Answers current air temperature in Celsius for a city such as London, Karachi or Tokyo at temperature_c. Slug retained from the first registration; upstream is Open-Meteo."
+base_url: https://sadio-research-miners.sadiomonro.workers.dev
 auth:
   type: none
 rate_limit_per_sec: 2
@@ -12,22 +12,16 @@ cache_ttl_sec: 60
 circuit_threshold: 5
 circuit_cooldown_seconds: 30
 docs:
-  documentation: https://github.com/chubin/wttr.in
+  documentation: https://github.com/sadiomonro-boop/telegraph-miners-part2
   repository: https://github.com/sadiomonro-boop/telegraph-miners-part2
 endpoints:
   - path: /weather
-    external_path: /{location}
+    external_path: /weather-city
     method: GET
-    description: "Current weather for a place name. location is a city name such as London, Karachi or Tokyo. Always also send format=j1. Returns current_condition[0].temp_C (Celsius), FeelsLikeC, humidity, weatherDesc."
+    description: "Current weather for a place name. location is a city name such as London, Karachi or Tokyo. Returns temperature_c, humidity_pct, wind_kmh, observed_at and an answer sentence."
     intents: [WEATHER_CHECK_TEMPERATURE]
     params:
       query:
-        required:
-          - name: format
-            type: string
-            intents: ["*"]
-            description: "Always exactly j1 for JSON"
-      path:
         required:
           - name: location
             type: string
@@ -40,12 +34,9 @@ intent_mapping:
       location:
         from: location
         how: "City name only, e.g. London"
-      format:
-        from: const
-        value: "j1"
     output:
       temperature_c:
-        path: "current_condition.0.temp_C"
+        path: "temperature_c"
         how: "Current temperature in degrees Celsius"
 semantics:
   signal_mapping:
