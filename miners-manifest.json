@@ -108,8 +108,7 @@
     "name": "Sadio Stablecoin Supply",
     "base_url": "https://sadio-exchange-miners.sadiomonro.workers.dev",
     "intents": [
-      "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
-      "FINANCIAL_DATA_GENERAL"
+      "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL"
     ],
     "yaml": "yamls/sadio-stablecoin-supply.yaml"
   },
